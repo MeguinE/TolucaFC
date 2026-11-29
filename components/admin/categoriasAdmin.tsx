@@ -202,7 +202,7 @@ export default function CategoriasAdmin({
             {cats.map((c) => (
               <div
                 key={c.id}
-                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-4 sm:px-6 py-5 hover:bg-white/[0.03] transition"
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-4 sm:px-6 py-5 hover:bg-white/[0.03] transition-colors"
               >
                 <div className="flex items-center gap-4 min-w-0">
                   {/* Sort order badge */}
