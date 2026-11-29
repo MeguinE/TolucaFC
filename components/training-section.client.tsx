@@ -200,7 +200,7 @@ export default async function TrainingSection({
                     <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/55 to-ink/10" />
                     <span
                       aria-hidden
-                      className="absolute right-4 top-3 font-display text-6xl font-extrabold leading-none text-white/25"
+                      className="absolute right-4 top-4 rounded-md bg-ink/70 px-2.5 py-1 font-display text-2xl font-bold leading-none tracking-wide text-white backdrop-blur-sm"
                     >
                       {years}
                     </span>

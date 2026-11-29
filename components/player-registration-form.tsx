@@ -214,7 +214,7 @@ export default function PlayerRegistrationForm({
         sizes="100vw"
         className="-z-30 object-cover"
       />
-      <div className="absolute inset-0 -z-20 bg-gradient-to-br from-[#5E0016]/95 via-ink/90 to-ink" />
+      <div className="absolute inset-0 -z-20 bg-gradient-to-br from-[#5E0016] via-ink/95 to-ink" />
       <div className="absolute -right-40 bottom-0 -z-10 h-[30rem] w-[30rem] rounded-full bg-rojo/30 blur-[130px]" />
       <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:px-10 md:py-32">
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
