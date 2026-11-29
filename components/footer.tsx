@@ -12,8 +12,15 @@ const iconProps = { size: 18, strokeWidth: 1.75, "aria-hidden": true } as const;
 
 export default function Footer() {
   return (
-    <footer className="w-full bg-ink text-white">
-      <div className="mx-auto max-w-7xl px-4 pb-8 pt-16 sm:px-6 md:px-10">
+    <footer className="relative isolate w-full overflow-hidden bg-ink text-white">
+      <div className="h-1 w-full bg-rojo" aria-hidden />
+      <p
+        aria-hidden
+        className="text-outline-soft pointer-events-none select-none whitespace-nowrap text-center font-display text-[clamp(4rem,15.5vw,14rem)] font-extrabold uppercase leading-[0.9] pt-10"
+      >
+        Altas Montañas
+      </p>
+      <div className="mx-auto max-w-7xl px-4 pb-8 pt-10 sm:px-6 md:px-10">
         <div className="grid gap-12 md:grid-cols-12">
           <div className="md:col-span-5">
             <div className="flex items-center gap-3">
