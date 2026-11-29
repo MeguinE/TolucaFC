@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import HorariosAdmin from "@/components/admin/horariosAdmin";
 import SedesAdmin from "@/components/admin/sedesAdmin";
 import CategoriasAdmin from "@/components/admin/categoriasAdmin";
+import { Modal, btnPrimary } from "@/components/admin/ui";
 import {
   Users,
   MapPin,
@@ -124,8 +125,12 @@ function exportCSV(rows: RegistrationRow[]) {
 
 type AdminView = "registros" | "horarios" | "sedes" | "categorias";
 
-export default function Dashboard() {
-  const [active, setActive] = useState<AdminView>("registros");
+export default function Dashboard({
+  initialView = "registros",
+}: {
+  initialView?: AdminView;
+}) {
+  const [active, setActive] = useState<AdminView>(initialView);
 
   const [q, setQ] = useState("");
   const [sedeSel, setSedeSel] = useState("Todas");
@@ -134,7 +139,6 @@ export default function Dashboard() {
   const [page, setPage] = useState(1);
   const [detailRow, setDetailRow] = useState<RegistrationRow | null>(null);
 
-  const detailCloseRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
 
   const PAGE_SIZE = 15;
@@ -293,7 +297,6 @@ export default function Dashboard() {
 
   const closeDetail = () => setDetailRow(null);
   const closeDrawer = () => setMobileOpen(false);
-  useDialog(!!detailRow, closeDetail, detailCloseRef);
   useDialog(mobileOpen, closeDrawer, drawerCloseRef);
 
   const btn =
@@ -327,75 +330,48 @@ export default function Dashboard() {
       <div aria-hidden className="pointer-events-none fixed -right-40 -top-40 h-[34rem] w-[34rem] rounded-full bg-rojo/20 blur-[140px]" />
       {/* Detalle del jugador */}
       {detailRow && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4"
-          onClick={closeDetail}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="detalle-titulo"
-            className={cn(panel, "max-h-[90vh] w-full max-w-md overflow-y-auto")}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3 border-b border-white/10 p-5">
-              <div className="min-w-0">
-                <h2
-                  id="detalle-titulo"
-                  className="break-words font-display text-2xl font-bold uppercase leading-tight"
+        <Modal
+          title={detailRow.full_name}
+          onClose={closeDetail}
+          footer={
+            detailRow.phone ? (
+              <>
+                <button onClick={() => copyPhone(detailRow.phone)} className={btn}>
+                  <Copy size={16} strokeWidth={1.75} aria-hidden />
+                  Copiar teléfono
+                </button>
+                <a
+                  href={`https://wa.me/52${detailRow.phone.replace(/\D/g, "")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={btnPrimary}
                 >
-                  {detailRow.full_name}
-                </h2>
-                <p className="mt-1 text-sm text-white/70">
-                  Registrado el {formatFecha(detailRow.created_at)}
-                </p>
+                  Abrir WhatsApp
+                </a>
+              </>
+            ) : (
+              <p className="text-sm text-white/70">Este registro no tiene teléfono.</p>
+            )
+          }
+        >
+          <p className="-mt-2 text-sm text-white/70">
+            Registrado el {formatFecha(detailRow.created_at)}
+          </p>
+          <dl className="grid grid-cols-2 gap-5">
+            {[
+              ["Edad", calcAge(detailRow.birth_date) != null ? `${calcAge(detailRow.birth_date)} años` : "—"],
+              ["Teléfono", detailRow.phone ?? "—"],
+              ["Categoría", normalize(detailRow.category?.name, "Sin categoría")],
+              ["Sede", normalize(detailRow.venue?.name, "Sin sede")],
+              ["Nacimiento", formatNacimiento(detailRow.birth_date)],
+            ].map(([k, v]) => (
+              <div key={k} className="min-w-0">
+                <dt className="text-sm text-white/70">{k}</dt>
+                <dd className="mt-0.5 break-words font-medium">{v}</dd>
               </div>
-              <button
-                ref={detailCloseRef}
-                onClick={closeDetail}
-                aria-label="Cerrar detalle"
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-white/20 transition-colors hover:bg-white/10"
-              >
-                <X size={18} strokeWidth={1.75} aria-hidden />
-              </button>
-            </div>
-            <dl className="grid grid-cols-2 gap-5 p-5">
-              {[
-                ["Edad", calcAge(detailRow.birth_date) != null ? `${calcAge(detailRow.birth_date)} años` : "—"],
-                ["Teléfono", detailRow.phone ?? "—"],
-                ["Categoría", normalize(detailRow.category?.name, "Sin categoría")],
-                ["Sede", normalize(detailRow.venue?.name, "Sin sede")],
-                ["Nacimiento", formatNacimiento(detailRow.birth_date)],
-                ["Registro", formatFecha(detailRow.created_at)],
-              ].map(([k, v]) => (
-                <div key={k} className="min-w-0">
-                  <dt className="text-sm text-white/70">{k}</dt>
-                  <dd className="mt-0.5 break-words font-medium">{v}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="flex gap-3 px-5 pb-5">
-              {detailRow.phone ? (
-                <>
-                  <button onClick={() => copyPhone(detailRow.phone)} className={cn(btn, "flex-1")}>
-                    <Copy size={16} strokeWidth={1.75} aria-hidden />
-                    Copiar teléfono
-                  </button>
-                  <a
-                    href={`https://wa.me/52${detailRow.phone.replace(/\D/g, "")}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-11 flex-1 items-center justify-center rounded-md bg-rojo px-3 text-sm font-semibold text-white transition-colors hover:bg-rojo-hover"
-                  >
-                    Abrir WhatsApp
-                  </a>
-                </>
-              ) : (
-                <p className="text-sm text-white/70">Este registro no tiene teléfono.</p>
-              )}
-            </div>
-          </div>
-        </div>
+            ))}
+          </dl>
+        </Modal>
       )}
 
       {/* Menú móvil */}
@@ -692,13 +668,13 @@ export default function Dashboard() {
           )}
 
           {active === "horarios" && (
-            <HorariosAdmin panelClass={panel} softClass={soft} inputClass={input} selectClass={select} />
+            <HorariosAdmin />
           )}
           {active === "sedes" && (
-            <SedesAdmin panelClass={panel} softClass={soft} inputClass={input} />
+            <SedesAdmin />
           )}
           {active === "categorias" && (
-            <CategoriasAdmin panelClass={panel} softClass={soft} inputClass={input} />
+            <CategoriasAdmin />
           )}
         </main>
       </div>

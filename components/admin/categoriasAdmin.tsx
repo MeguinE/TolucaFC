@@ -3,7 +3,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import { Plus, Pencil, RefreshCw, Trash2, ArrowUpDown } from "lucide-react";
+import { Pencil, Plus, RefreshCw, Tags, Trash2 } from "lucide-react";
+import {
+  btn,
+  btnIcon,
+  btnIconDanger,
+  btnPrimary,
+  ConfirmDialog,
+  EmptyState,
+  ErrorBanner,
+  Field,
+  fieldClass,
+  Modal,
+  SkeletonRows,
+  surface,
+  Toolbar,
+} from "@/components/admin/ui";
 
 type Category = {
   id: string;
@@ -13,15 +28,9 @@ type Category = {
   sort_order: number | null;
 };
 
-export default function CategoriasAdmin({
-  panelClass,
-  softClass,
-  inputClass,
-}: {
-  panelClass: string;
-  softClass: string;
-  inputClass: string;
-}) {
+type FormErrors = { name?: string; years?: string; db?: string };
+
+export default function CategoriasAdmin() {
   const supabase = useMemo(() => createClient(), []);
 
   const [loading, setLoading] = useState(true);
@@ -30,21 +39,15 @@ export default function CategoriasAdmin({
   const [cats, setCats] = useState<Category[]>([]);
 
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
   const [editing, setEditing] = useState<Category | null>(null);
+  const [toDelete, setToDelete] = useState<Category | null>(null);
+  const [formError, setFormError] = useState<FormErrors>({});
 
+  const thisYear = new Date().getFullYear();
   const [form, setForm] = useState({
     name: "",
-    year_from: new Date().getFullYear(),
-    year_to: new Date().getFullYear(),
+    year_from: String(thisYear),
+    year_to: String(thisYear),
     sort_order: "",
   });
 
@@ -56,7 +59,7 @@ export default function CategoriasAdmin({
       .select("id, name, year_from, year_to, sort_order")
       .order("sort_order", { ascending: true });
     if (error) {
-      setError(error.message);
+      setError("No se pudieron cargar las categorías.");
       setCats([]);
     } else {
       setCats((data ?? []) as Category[]);
@@ -71,12 +74,15 @@ export default function CategoriasAdmin({
 
   const openCreate = () => {
     setEditing(null);
+    const next =
+      cats.reduce((m, c) => Math.max(m, c.sort_order ?? -1), -1) + 1;
     setForm({
       name: "",
-      year_from: new Date().getFullYear(),
-      year_to: new Date().getFullYear(),
-      sort_order: "",
+      year_from: String(thisYear),
+      year_to: String(thisYear),
+      sort_order: String(next),
     });
+    setFormError({});
     setOpen(true);
   };
 
@@ -84,283 +90,222 @@ export default function CategoriasAdmin({
     setEditing(c);
     setForm({
       name: c.name ?? "",
-      year_from: c.year_from,
-      year_to: c.year_to,
+      year_from: String(c.year_from),
+      year_to: String(c.year_to),
       sort_order: c.sort_order != null ? String(c.sort_order) : "",
     });
+    setFormError({});
     setOpen(true);
   };
 
-  const save = async () => {
-    if (!form.name.trim()) return setError("El nombre de la categoría es obligatorio.");
-    if (!form.year_from || !form.year_to) return setError("Define los años de nacimiento.");
+  const save = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const from = Number(form.year_from);
+    const to = Number(form.year_to);
+    const errs: FormErrors = {};
+    if (!form.name.trim()) errs.name = "Escribe el nombre de la categoría.";
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1950 || to < 1950)
+      errs.years = "Escribe los años de nacimiento (cuatro dígitos).";
+    else if (from > to) errs.years = "El año inicial no puede ser mayor que el final.";
+    setFormError(errs);
+    if (errs.name || errs.years) return;
 
     setBusy(true);
-    setError(null);
-
     const payload = {
       name: form.name.trim(),
-      year_from: Number(form.year_from),
-      year_to: Number(form.year_to),
+      year_from: from,
+      year_to: to,
       sort_order: form.sort_order !== "" ? Number(form.sort_order) : null,
     };
-
-    if (!editing) {
-      const { error } = await supabase.from("categories").insert(payload);
-      if (error) setError(error.message);
-      else { setOpen(false); await load(); }
+    const { error } = editing
+      ? await supabase.from("categories").update(payload).eq("id", editing.id)
+      : await supabase.from("categories").insert(payload);
+    if (error) {
+      setFormError({ db: "No se pudo guardar. Intenta de nuevo." });
     } else {
-      const { error } = await supabase
-        .from("categories")
-        .update(payload)
-        .eq("id", editing.id);
-      if (error) setError(error.message);
-      else { setOpen(false); await load(); }
+      setOpen(false);
+      await load();
     }
-
     setBusy(false);
   };
 
-  const remove = async (c: Category) => {
-    const ok = confirm(
-      `¿Eliminar la categoría "${c.name}"? Los horarios y registros ligados podrían verse afectados.`
-    );
-    if (!ok) return;
+  const remove = async () => {
+    if (!toDelete) return;
     setBusy(true);
-    setError(null);
-    const { error } = await supabase.from("categories").delete().eq("id", c.id);
-    if (error) setError(error.message);
-    else await load();
+    const { error } = await supabase.from("categories").delete().eq("id", toDelete.id);
     setBusy(false);
-  };
-
-  const yearRange = (c: Category) => {
-    const min = Math.min(c.year_from, c.year_to);
-    const max = Math.max(c.year_from, c.year_to);
-    return min === max ? String(min) : `${min} – ${max}`;
+    setToDelete(null);
+    if (error) setError("No se pudo eliminar la categoría.");
+    else await load();
   };
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className={cn(panelClass, "p-5")}>
-        <div className="relative flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-          <div>
-            <h2 className="font-display text-2xl font-bold uppercase leading-none">
-              Categorías del club
-            </h2>
-            <p className="mt-2 text-sm text-white/75">
-              Gestiona las categorías por rango de año de nacimiento.
-            </p>
-          </div>
+      <Toolbar description="Cada jugador se ubica en la categoría que incluye su año de nacimiento. El orden define cómo se muestran en la página.">
+        <button onClick={load} disabled={loading || busy} className={btn}>
+          <RefreshCw
+            size={16}
+            strokeWidth={1.75}
+            className={loading ? "animate-spin motion-reduce:animate-none" : ""}
+            aria-hidden
+          />
+          Refrescar
+        </button>
+        <button onClick={openCreate} disabled={loading || busy} className={btnPrimary}>
+          <Plus size={16} strokeWidth={2} aria-hidden />
+          Nueva categoría
+        </button>
+      </Toolbar>
 
-          <div className="flex gap-2">
-            <button
-              onClick={load}
-              className="h-11 px-4 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors flex items-center gap-2 text-sm font-semibold"
-              disabled={loading || busy}
-            >
-              <RefreshCw size={16} className={loading ? "animate-spin motion-reduce:animate-none" : ""} />
-              Refrescar
-            </button>
-            <button
-              onClick={openCreate}
-              className="h-11 px-4 rounded-md bg-rojo hover:bg-rojo-hover transition-colors flex items-center gap-2 text-sm font-semibold "
-              disabled={loading || busy}
-            >
-              <Plus size={16} />
-              Nueva categoría
-            </button>
-          </div>
-        </div>
-      </div>
+      {error ? <ErrorBanner message={error} onRetry={load} /> : null}
 
-      {error && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/15 p-4 text-sm text-white">
-          {error}
-        </div>
+      {loading ? (
+        <SkeletonRows rows={5} />
+      ) : cats.length === 0 && !error ? (
+        <EmptyState
+          icon={<Tags size={22} strokeWidth={1.75} aria-hidden />}
+          title="Sin categorías"
+          text="Crea las categorías por año de nacimiento para que el formulario ubique a cada jugador."
+          action={
+            <button onClick={openCreate} className={btnPrimary}>
+              <Plus size={16} aria-hidden /> Nueva categoría
+            </button>
+          }
+        />
+      ) : (
+        <ol className={cn(surface, "divide-y divide-white/10 overflow-hidden")}>
+          {cats.map((c) => (
+            <li
+              key={c.id}
+              className="flex items-center gap-4 px-4 py-4 transition-colors hover:bg-white/[0.04] sm:px-5"
+            >
+              <span
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/10 font-display text-xl font-bold tabular-nums"
+                title="Orden de aparición"
+              >
+                <span className="sr-only">Orden </span>
+                {c.sort_order ?? "–"}
+              </span>
+              <div className="min-w-0 flex-1">
+                <h3 className="break-words font-display text-2xl font-bold uppercase leading-none">
+                  {c.name}
+                </h3>
+                <p className="mt-1 text-sm text-white/75">
+                  Nacidos{" "}
+                  <span className="inline-block rounded-full bg-rojo/20 px-2 py-0.5 font-medium tabular-nums text-white">
+                    {c.year_from === c.year_to
+                      ? c.year_from
+                      : `${c.year_from} a ${c.year_to}`}
+                  </span>
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => openEdit(c)}
+                  disabled={busy}
+                  className={btnIcon}
+                  aria-label={`Editar ${c.name}`}
+                  title="Editar"
+                >
+                  <Pencil size={16} strokeWidth={1.75} aria-hidden />
+                </button>
+                <button
+                  onClick={() => setToDelete(c)}
+                  disabled={busy}
+                  className={btnIconDanger}
+                  aria-label={`Eliminar ${c.name}`}
+                  title="Eliminar"
+                >
+                  <Trash2 size={16} strokeWidth={1.75} aria-hidden />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ol>
       )}
 
-      {/* Lista */}
-      <div className={cn(panelClass, "overflow-hidden")}>
-        <div className="px-4 sm:px-6 py-4 flex items-center gap-3 border-b border-white/10">
-          
-          <h2 className="font-semibold">Listado</h2>
-          <span className="text-sm text-white/70">({loading ? "…" : cats.length})</span>
-          <ArrowUpDown size={14} className="text-white/70 ml-auto" />
-          <span className="text-sm text-white/70">ordenado por sort_order</span>
-        </div>
-
-        {loading ? (
-          <div className="px-4 sm:px-6 py-10 text-white/70">Cargando…</div>
-        ) : cats.length === 0 ? (
-          <div className="px-4 sm:px-6 py-10 text-white/70">
-            No hay categorías registradas. Crea la primera.
-          </div>
-        ) : (
-          <div className="divide-y divide-white/10">
-            {cats.map((c) => (
-              <div
-                key={c.id}
-                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 px-4 sm:px-6 py-5 hover:bg-white/[0.03] transition-colors"
-              >
-                <div className="flex items-center gap-4 min-w-0">
-                  {/* Sort order badge */}
-                  <div className="h-11 w-11 rounded-md bg-black/40 border border-white/10 grid place-items-center text-xs font-semibold text-white/70 shrink-0">
-                    {c.sort_order ?? "—"}
-                  </div>
-
-                  <div className="min-w-0">
-                    <div className="font-semibold text-white truncate">{c.name}</div>
-                    <div className="text-sm text-white/70">
-                      Año de nacimiento:{" "}
-                      <span className="font-semibold text-rojo-claro">{yearRange(c)}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex gap-2 shrink-0">
-                  <button
-                    onClick={() => openEdit(c)}
-                    className="h-11 px-3 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors font-semibold flex items-center gap-2 text-sm"
-                    disabled={busy}
-                  >
-                    <Pencil size={15} />
-                    Editar
-                  </button>
-                  <button
-                    onClick={() => remove(c)}
-                    className="h-11 px-3 rounded-md border border-destructive/50 hover:bg-destructive/15 transition-colors font-semibold flex items-center gap-2 text-sm text-rojo-claro"
-                    disabled={busy}
-                  >
-                    <Trash2 size={15} />
-                    Eliminar
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Nota informativa */}
-      <div className={cn(softClass, "p-4 text-sm text-white/70")}>
-        <b className="text-white/80">sort_order</b> controla el orden en que aparecen las categorías en la landing. Valores menores aparecen primero.
-      </div>
-
-      {/* Modal */}
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70" onClick={() => setOpen(false)} />
-          <div role="dialog" aria-modal="true" className={cn(panelClass, "relative w-full max-w-lg p-5 sm:p-6")}>
-            <div className="flex items-center justify-between gap-3 mb-5">
-              <div className="font-semibold text-lg">
-                {editing ? `Editar: ${editing.name}` : "Nueva categoría"}
-              </div>
-              <button
-                onClick={() => setOpen(false)}
-                className="h-11 px-3 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors font-semibold text-sm"
-              >
-                Cerrar
+        <Modal
+          title={editing ? "Editar categoría" : "Nueva categoría"}
+          onClose={() => setOpen(false)}
+          footer={
+            <>
+              <button type="button" onClick={() => setOpen(false)} className={btn}>
+                Cancelar
               </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <div className="text-sm text-white/70 font-semibold mb-2">
-                  Nombre de la categoría
-                </div>
-                <input aria-label="Nombre de la categoría"
+              <button type="submit" form="form-categoria" disabled={busy} className={btnPrimary}>
+                {busy ? "Guardando…" : "Guardar"}
+              </button>
+            </>
+          }
+        >
+          <form id="form-categoria" onSubmit={save} noValidate className="space-y-4">
+            <Field label="Nombre" error={formError.name}>
+              {(p) => (
+                <input
+                  {...p}
                   value={form.name}
-                  onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                  className={inputClass}
-                  placeholder='Ej. "Infantil", "Juvenil", "Dientes de Leche"'
+                  onChange={(e) => setForm((s) => ({ ...s, name: e.target.value }))}
+                  className={fieldClass}
+                  placeholder="Ej. Pony"
+                  maxLength={60}
                 />
-              </div>
+              )}
+            </Field>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <div className="text-sm text-white/70 font-semibold mb-2">
-                    Año de nacimiento (desde)
-                  </div>
-                  <input aria-label="Año de nacimiento (desde)"
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Nacidos desde" error={formError.years}>
+                {(p) => (
+                  <input
+                    {...p}
                     type="number"
+                    inputMode="numeric"
                     value={form.year_from}
-                    onChange={(e) => setForm((p) => ({ ...p, year_from: Number(e.target.value) }))}
-                    className={inputClass}
-                    placeholder="Ej. 2012"
-                    min={1990}
-                    max={new Date().getFullYear()}
+                    onChange={(e) => setForm((s) => ({ ...s, year_from: e.target.value }))}
+                    className={cn(fieldClass, "tabular-nums")}
                   />
-                </div>
-                <div>
-                  <div className="text-sm text-white/70 font-semibold mb-2">
-                    Año de nacimiento (hasta)
-                  </div>
-                  <input aria-label="Año de nacimiento (hasta)"
+                )}
+              </Field>
+              <Field label="Nacidos hasta">
+                {(p) => (
+                  <input
+                    {...p}
                     type="number"
+                    inputMode="numeric"
                     value={form.year_to}
-                    onChange={(e) => setForm((p) => ({ ...p, year_to: Number(e.target.value) }))}
-                    className={inputClass}
-                    placeholder="Ej. 2013"
-                    min={1990}
-                    max={new Date().getFullYear()}
+                    onChange={(e) => setForm((s) => ({ ...s, year_to: e.target.value }))}
+                    className={cn(fieldClass, "tabular-nums")}
                   />
-                </div>
-              </div>
-
-              <div>
-                <div className="text-sm text-white/70 font-semibold mb-2">
-                  Orden de aparición (sort_order)
-                </div>
-                <input aria-label="Orden de aparición (sort_order)"
-                  type="number"
-                  value={form.sort_order}
-                  onChange={(e) => setForm((p) => ({ ...p, sort_order: e.target.value }))}
-                  className={inputClass}
-                  placeholder="Ej. 1 (menor = primero). Dejar vacío para sin orden."
-                  min={1}
-                />
-              </div>
-
-              {/* Preview */}
-              {form.name && (
-                <div className="rounded-md border border-white/10 bg-black/25 p-3">
-                  <div className="text-sm text-white/70 font-semibold mb-1">
-                    Vista previa
-                  </div>
-                  <div className="font-semibold text-white">{form.name}</div>
-                  <div className="text-sm text-white/70 mt-0.5">
-                    Nacidos en {form.year_from}
-                    {form.year_to !== form.year_from ? ` – ${form.year_to}` : ""}
-                  </div>
-                </div>
-              )}
-
-              {error && (
-                <div className="rounded-md border border-destructive/50 bg-destructive/15 p-3 text-sm text-white">
-                  {error}
-                </div>
-              )}
-
-              <div className="flex gap-2 pt-1">
-                <button
-                  onClick={save}
-                  disabled={busy}
-                  className="flex-1 h-11 rounded-md bg-rojo hover:bg-rojo-hover transition-colors font-semibold  disabled:opacity-60"
-                >
-                  {busy ? "Guardando…" : editing ? "Guardar cambios" : "Crear categoría"}
-                </button>
-                <button
-                  onClick={() => setOpen(false)}
-                  className="h-11 px-4 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors font-semibold"
-                >
-                  Cancelar
-                </button>
-              </div>
+                )}
+              </Field>
             </div>
-          </div>
-        </div>
+
+            <Field label="Orden de aparición" hint="El número menor aparece primero en la página.">
+              {(p) => (
+                <input
+                  {...p}
+                  type="number"
+                  inputMode="numeric"
+                  value={form.sort_order}
+                  onChange={(e) => setForm((s) => ({ ...s, sort_order: e.target.value }))}
+                  className={cn(fieldClass, "tabular-nums")}
+                />
+              )}
+            </Field>
+
+            {formError.db ? <ErrorBanner message={formError.db} /> : null}
+          </form>
+        </Modal>
+      )}
+
+      {toDelete && (
+        <ConfirmDialog
+          title="Eliminar categoría"
+          message={`Se eliminará "${toDelete.name}". Los horarios y registros ligados a esta categoría podrían verse afectados. Esta acción no se puede deshacer.`}
+          busy={busy}
+          onConfirm={remove}
+          onCancel={() => setToDelete(null)}
+        />
       )}
     </div>
   );

@@ -3,7 +3,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import { Plus, RefreshCw, Pencil, Trash2 } from "lucide-react";
+import { CalendarDays, MapPin, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import {
+  btn,
+  btnIcon,
+  btnIconDanger,
+  btnPrimary,
+  ConfirmDialog,
+  EmptyState,
+  ErrorBanner,
+  Field,
+  fieldClass,
+  Modal,
+  SkeletonRows,
+  surface,
+  Toolbar,
+} from "@/components/admin/ui";
 
 type Venue = { id: string; name: string; place: string | null };
 type Category = {
@@ -41,18 +56,16 @@ function tToInput(t: string) {
 function inputToDb(t: string) {
   return t.length === 5 ? `${t}:00` : t; // 16:00:00
 }
+function to12h(t: string) {
+  const [hh, mm] = (t ?? "").split(":");
+  const h = Number(hh);
+  if (Number.isNaN(h)) return t;
+  return `${((h + 11) % 12) + 1}:${mm} ${h >= 12 ? "pm" : "am"}`;
+}
 
-export default function HorariosAdmin({
-  panelClass,
-  softClass,
-  inputClass,
-  selectClass,
-}: {
-  panelClass: string;
-  softClass: string;
-  inputClass: string;
-  selectClass: string;
-}) {
+type FormErrors = { category?: string; time?: string; db?: string };
+
+export default function HorariosAdmin() {
   const supabase = useMemo(() => createClient(), []);
 
   const [loading, setLoading] = useState(true);
@@ -65,18 +78,10 @@ export default function HorariosAdmin({
 
   const [venueSel, setVenueSel] = useState<string>("");
 
-  // modal
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
   const [editing, setEditing] = useState<Schedule | null>(null);
+  const [toDelete, setToDelete] = useState<Schedule | null>(null);
+  const [formError, setFormError] = useState<FormErrors>({});
 
   const [form, setForm] = useState({
     category_id: "",
@@ -107,12 +112,7 @@ export default function HorariosAdmin({
     ]);
 
     if (vRes.error || cRes.error || sRes.error) {
-      setError(
-        vRes.error?.message ||
-          cRes.error?.message ||
-          sRes.error?.message ||
-          "Error cargando datos"
-      );
+      setError("No se pudieron cargar los horarios.");
       setVenues([]);
       setCategories([]);
       setSchedules([]);
@@ -124,7 +124,6 @@ export default function HorariosAdmin({
     setVenues(v);
     setCategories((cRes.data ?? []) as Category[]);
     setSchedules((sRes.data ?? []) as Schedule[]);
-
     if (!venueSel && v.length) setVenueSel(v[0].id);
 
     setLoading(false);
@@ -145,26 +144,33 @@ export default function HorariosAdmin({
     [categories]
   );
 
+  const countByVenue = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const s of schedules) m.set(s.venue_id, (m.get(s.venue_id) ?? 0) + 1);
+    return m;
+  }, [schedules]);
+
   const grouped = useMemo(() => {
     const list = schedules.filter((s) => s.venue_id === venueSel);
-
-    // group by category
     const map = new Map<string, Schedule[]>();
     for (const r of list) {
       const arr = map.get(r.category_id) ?? [];
       arr.push(r);
       map.set(r.category_id, arr);
     }
-
     const entries = Array.from(map.entries()).sort((a, b) => {
       const sa = catById.get(a[0])?.sort_order ?? 9999;
       const sb = catById.get(b[0])?.sort_order ?? 9999;
       return sa - sb;
     });
-
     return entries.map(([category_id, rows]) => ({
       category_id,
-      rows: rows.slice().sort((x, y) => x.weekday - y.weekday),
+      rows: rows
+        .slice()
+        .sort(
+          (x, y) =>
+            x.weekday - y.weekday || x.start_time.localeCompare(y.start_time)
+        ),
     }));
   }, [schedules, venueSel, catById]);
 
@@ -178,6 +184,7 @@ export default function HorariosAdmin({
       is_optional: false,
       note: "",
     });
+    setFormError({});
     setOpen(true);
   };
 
@@ -191,18 +198,23 @@ export default function HorariosAdmin({
       is_optional: r.is_optional,
       note: r.note ?? "",
     });
+    setFormError({});
     setOpen(true);
   };
 
-  const save = async () => {
+  const save = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!venueSel) return;
-    if (!form.category_id) return setError("Selecciona una categoría.");
+    const errs: FormErrors = {};
+    if (!form.category_id) errs.category = "Elige una categoría.";
     if (!form.start_time || !form.end_time)
-      return setError("Define hora inicio y fin.");
+      errs.time = "Define la hora de inicio y la de fin.";
+    else if (form.end_time <= form.start_time)
+      errs.time = "La hora de fin debe ser posterior a la de inicio.";
+    setFormError(errs);
+    if (errs.category || errs.time) return;
 
     setBusy(true);
-    setError(null);
-
     const payload = {
       venue_id: venueSel,
       category_id: form.category_id,
@@ -212,353 +224,303 @@ export default function HorariosAdmin({
       is_optional: !!form.is_optional,
       note: form.note.trim() ? form.note.trim() : null,
     };
-
-    if (!editing) {
-      const { error } = await supabase.from("schedules").insert(payload);
-      if (error) setError(error.message);
-      else {
-        setOpen(false);
-        await load();
-      }
+    const { error } = editing
+      ? await supabase.from("schedules").update(payload).eq("id", editing.id)
+      : await supabase.from("schedules").insert(payload);
+    if (error) {
+      setFormError({ db: "No se pudo guardar. Intenta de nuevo." });
     } else {
-      const { error } = await supabase
-        .from("schedules")
-        .update(payload)
-        .eq("id", editing.id);
-      if (error) setError(error.message);
-      else {
-        setOpen(false);
-        await load();
-      }
+      setOpen(false);
+      await load();
     }
-
     setBusy(false);
   };
 
-  const remove = async (r: Schedule) => {
-    const ok = confirm("¿Eliminar este día/horario? No se puede deshacer.");
-    if (!ok) return;
+  const remove = async () => {
+    if (!toDelete) return;
     setBusy(true);
-    setError(null);
-    const { error } = await supabase.from("schedules").delete().eq("id", r.id);
-    if (error) setError(error.message);
-    else await load();
+    const { error } = await supabase.from("schedules").delete().eq("id", toDelete.id);
     setBusy(false);
+    setToDelete(null);
+    if (error) setError("No se pudo eliminar el horario.");
+    else await load();
   };
+
+  const total = grouped.reduce((a, b) => a + b.rows.length, 0);
 
   return (
     <div className="space-y-5">
-      <section className="mx-auto max-w-7xl">
-        <div role="dialog" aria-modal="true" className={cn(panelClass, "p-5")}>
-          <div className="relative flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-            <div>
-              <h2 className="font-display text-2xl font-bold uppercase leading-none">
-                Horarios por sede
-              </h2>
-              <p className="mt-2 text-sm text-white/75">
-                Agrega días, modifica horas o elimina horarios por categoría.
-              </p>
-            </div>
+      <Toolbar description="Elige una sede y administra los días y horas de cada categoría. Es lo que ven las familias en la página.">
+        <button onClick={load} disabled={loading || busy} className={btn}>
+          <RefreshCw
+            size={16}
+            strokeWidth={1.75}
+            className={loading ? "animate-spin motion-reduce:animate-none" : ""}
+            aria-hidden
+          />
+          Refrescar
+        </button>
+        <button
+          onClick={openCreate}
+          disabled={loading || busy || !venueSel || categories.length === 0}
+          className={btnPrimary}
+        >
+          <Plus size={16} strokeWidth={2} aria-hidden />
+          Agregar día
+        </button>
+      </Toolbar>
 
-            <div className="flex gap-2">
-              <button
-                onClick={load}
-                className="h-11 px-4 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors flex items-center gap-2 text-sm font-semibold"
-                disabled={loading || busy}
-              >
-                <RefreshCw
-                  size={16}
-                  className={loading ? "animate-spin motion-reduce:animate-none" : ""}
-                />
-                Refrescar
-              </button>
+      {error ? <ErrorBanner message={error} onRetry={load} /> : null}
 
-              <button
-                onClick={openCreate}
-                className="h-11 px-4 rounded-md bg-rojo hover:bg-rojo-hover transition-colors flex items-center gap-2 text-sm font-semibold "
-                disabled={loading || busy || !venueSel}
-              >
-                <Plus size={16} />
-                Agregar día
-              </button>
-            </div>
+      {venues.length > 0 && (
+        <div>
+          <div role="tablist" aria-label="Sede" className="flex flex-wrap gap-2">
+            {venues.map((v) => {
+              const active = v.id === venueSel;
+              return (
+                <button
+                  key={v.id}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setVenueSel(v.id)}
+                  className={cn(
+                    "inline-flex h-11 items-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-colors",
+                    active
+                      ? "border-rojo bg-rojo text-white"
+                      : "border-white/20 text-white/85 hover:bg-white/10"
+                  )}
+                >
+                  <MapPin size={16} strokeWidth={1.75} aria-hidden />
+                  <span className="break-words">{v.name}</span>
+                  <span
+                    className={cn(
+                      "rounded-full px-2 text-xs tabular-nums",
+                      active ? "bg-white/20" : "bg-white/10"
+                    )}
+                  >
+                    {countByVenue.get(v.id) ?? 0}
+                  </span>
+                </button>
+              );
+            })}
           </div>
+          {venue?.place ? (
+            <p className="mt-3 text-sm text-white/75">{venue.place}</p>
+          ) : null}
         </div>
+      )}
 
-        {error ? (
-          <div className="mt-5 rounded-md border border-destructive/50 bg-destructive/15 p-4 text-sm text-white">
-            
-            {error}
-          </div>
-        ) : null}
-
-        {/* Selector de sede */}
-        <div className={cn(softClass, "mt-5 p-4 sm:p-5")}>
-          <div className="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
-            <div className="flex-1">
-              <div className="text-sm text-white/70 font-semibold">
-                Sede
-              </div>
-              <select aria-label="Sede"
-                value={venueSel}
-                onChange={(e) => setVenueSel(e.target.value)}
-                className={cn(selectClass, "mt-2")}
-              >
-                {venues.map((v) => (
-                  <option key={v.id} value={v.id} className="bg-ink">
-                    {v.name}
-                  </option>
-                ))}
-              </select>
-              <div className="mt-2 text-sm text-white/70">
-                {venue?.place ? <span>{venue.place}</span> : <span>—</span>}
-              </div>
-            </div>
-
-            <div className="text-sm text-white/70">
-              Total días:{" "}
-              <b className="text-white">
-                {schedules.filter((x) => x.venue_id === venueSel).length}
-              </b>
-            </div>
-          </div>
-        </div>
-
-        {/* Listado por categoría */}
-        <div className={cn(panelClass, "mt-5 overflow-hidden")}>
-          <div className="px-4 sm:px-6 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              
-              <h2 className="font-semibold">Horarios</h2>
-              <span className="text-sm text-white/70">
-                (
-                {loading ? "…" : grouped.reduce((a, b) => a + b.rows.length, 0)}
-                )
-              </span>
-            </div>
-          </div>
-
-          <div className="divide-y divide-white/10">
-            {loading ? (
-              <div className="px-4 sm:px-6 py-10 text-white/70">Cargando…</div>
-            ) : grouped.length === 0 ? (
-              <div className="px-4 sm:px-6 py-10 text-white/70">
-                No hay horarios para esta sede.
-              </div>
-            ) : (
-              grouped.map((g) => {
-                const cat = catById.get(g.category_id);
-                return (
-                  <div key={g.category_id} className="px-4 sm:px-6 py-5">
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <div className="font-semibold text-white">
-                          {cat?.name ?? "Categoría"}
-                        </div>
-                        <div className="text-sm text-white/70">
-                          {cat ? `${cat.year_from}–${cat.year_to}` : "—"}
-                        </div>
-                      </div>
-                      <span className="text-xs px-3 py-1 rounded-full font-bold bg-black/35 border border-white/10 text-white/70">
-                        {g.rows.length} día(s)
+      {loading ? (
+        <SkeletonRows rows={3} />
+      ) : venues.length === 0 && !error ? (
+        <EmptyState
+          icon={<MapPin size={22} strokeWidth={1.75} aria-hidden />}
+          title="Primero crea una sede"
+          text="Los horarios se asignan a una sede. Agrégala en la pestaña Sedes."
+        />
+      ) : grouped.length === 0 && !error ? (
+        <EmptyState
+          icon={<CalendarDays size={22} strokeWidth={1.75} aria-hidden />}
+          title="Sin horarios en esta sede"
+          text="Agrega los días y horas en que entrena cada categoría."
+          action={
+            categories.length > 0 ? (
+              <button onClick={openCreate} className={btnPrimary}>
+                <Plus size={16} aria-hidden /> Agregar día
+              </button>
+            ) : null
+          }
+        />
+      ) : (
+        <div className="space-y-4">
+          <p className="text-sm text-white/75" aria-live="polite">
+            {total} {total === 1 ? "horario" : "horarios"} en {venue?.name}
+          </p>
+          <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {grouped.map((g) => {
+              const cat = catById.get(g.category_id);
+              return (
+                <li key={g.category_id} className={cn(surface, "overflow-hidden")}>
+                  <div className="flex items-baseline justify-between gap-3 border-b border-white/10 px-5 py-4">
+                    <h3 className="break-words font-display text-3xl font-bold uppercase leading-none">
+                      {cat?.name ?? "Categoría"}
+                    </h3>
+                    {cat ? (
+                      <span className="shrink-0 text-sm tabular-nums text-white/75">
+                        {cat.year_from === cat.year_to
+                          ? cat.year_from
+                          : `${cat.year_from}–${cat.year_to}`}
                       </span>
-                    </div>
-
-                    <div className="mt-4 space-y-2">
-                      {g.rows.map((r) => (
-                        <div
-                          key={r.id}
-                          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-[10px] border border-white/10 bg-white/[0.03] p-4"
-                        >
-                          <div className="text-sm">
-                            <div className="font-semibold">
-                              {weekdayEs[r.weekday] ?? `Día ${r.weekday}`}{" "}
-                              <span className="text-white/70 font-semibold">
-                                {tToInput(r.start_time)}–{tToInput(r.end_time)}
-                              </span>
+                    ) : null}
+                  </div>
+                  <ul className="divide-y divide-white/10">
+                    {g.rows.map((r) => (
+                      <li
+                        key={r.id}
+                        className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-white/[0.04]"
+                      >
+                        <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+                          <div className="font-semibold sm:w-24 sm:shrink-0">
+                            {weekdayEs[r.weekday] ?? `Día ${r.weekday}`}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="whitespace-nowrap tabular-nums text-white/90">
+                              {to12h(r.start_time)} a {to12h(r.end_time)}
                             </div>
                             {r.note ? (
-                              <div className="text-white/70">{r.note}</div>
+                              <div className="break-words text-sm text-white/70">{r.note}</div>
                             ) : null}
-                            {r.is_optional ? (
-                              <div className="text-rojo-claro font-semibold text-xs mt-1">
-                                Opcional
-                              </div>
-                            ) : null}
-                          </div>
-
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => openEdit(r)}
-                              className="h-11 px-3 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors font-semibold flex items-center gap-2"
-                              disabled={busy}
-                            >
-                              <Pencil size={16} />
-                              Editar
-                            </button>
-                            <button
-                              onClick={() => remove(r)}
-                              className="h-11 px-3 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors font-semibold flex items-center gap-2"
-                              disabled={busy}
-                            >
-                              <Trash2 size={16} />
-                              Eliminar
-                            </button>
                           </div>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
+                        {r.is_optional ? (
+                          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium">
+                            Opcional
+                          </span>
+                        ) : null}
+                        <button
+                          onClick={() => openEdit(r)}
+                          disabled={busy}
+                          className={btnIcon}
+                          aria-label={`Editar ${weekdayEs[r.weekday]} de ${cat?.name ?? "la categoría"}`}
+                          title="Editar"
+                        >
+                          <Pencil size={16} strokeWidth={1.75} aria-hidden />
+                        </button>
+                        <button
+                          onClick={() => setToDelete(r)}
+                          disabled={busy}
+                          className={btnIconDanger}
+                          aria-label={`Eliminar ${weekdayEs[r.weekday]} de ${cat?.name ?? "la categoría"}`}
+                          title="Eliminar"
+                        >
+                          <Trash2 size={16} strokeWidth={1.75} aria-hidden />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              );
+            })}
+          </ul>
         </div>
-      </section>
+      )}
 
-      {/* Modal simple */}
       {open && (
-        <div className="fixed inset-0 z-50">
-          <div
-            className="absolute inset-0 bg-black/70"
-            onClick={() => setOpen(false)}
-          />
-          <div className="absolute left-1/2 top-1/2 w-[92vw] max-w-xl -translate-x-1/2 -translate-y-1/2">
-            <div className={cn(panelClass, "p-5")}>
-              <div className="flex items-center justify-between gap-3">
-                <div className="font-semibold text-lg">
-                  {editing ? "Editar horario" : "Agregar horario"}
-                </div>
-                <button
-                  onClick={() => setOpen(false)}
-                  className="h-11 px-3 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors font-semibold"
-                >
-                  Cerrar
-                </button>
-              </div>
+        <Modal
+          title={editing ? "Editar horario" : "Agregar horario"}
+          onClose={() => setOpen(false)}
+          footer={
+            <>
+              <button type="button" onClick={() => setOpen(false)} className={btn}>
+                Cancelar
+              </button>
+              <button type="submit" form="form-horario" disabled={busy} className={btnPrimary}>
+                {busy ? "Guardando…" : "Guardar"}
+              </button>
+            </>
+          }
+        >
+          <form id="form-horario" onSubmit={save} noValidate className="space-y-4">
+            <p className="text-sm text-white/75">
+              Sede: <b className="font-semibold text-white">{venue?.name}</b>
+            </p>
 
-              <div className="mt-4 space-y-3">
-                <div>
-                  <div className="text-sm text-white/70 font-semibold">
-                    Categoría
-                  </div>
-                  <select aria-label="Categoría"
-                    value={form.category_id}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, category_id: e.target.value }))
-                    }
-                    className={cn(selectClass, "mt-2")}
+            <Field label="Categoría" error={formError.category}>
+              {(p) => (
+                <select
+                  {...p}
+                  value={form.category_id}
+                  onChange={(e) => setForm((s) => ({ ...s, category_id: e.target.value }))}
+                  className={fieldClass}
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.year_from}–{c.year_to})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Field label="Día">
+                {(p) => (
+                  <select
+                    {...p}
+                    value={form.weekday}
+                    onChange={(e) => setForm((s) => ({ ...s, weekday: Number(e.target.value) }))}
+                    className={fieldClass}
                   >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id} className="bg-ink">
-                        {c.name} ({c.year_from}-{c.year_to})
+                    {Object.keys(weekdayEs).map((k) => (
+                      <option key={k} value={k}>
+                        {weekdayEs[Number(k)]}
                       </option>
                     ))}
                   </select>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <div className="text-sm text-white/70 font-semibold">
-                      Día
-                    </div>
-                    <select aria-label="Día"
-                      value={form.weekday}
-                      onChange={(e) =>
-                        setForm((p) => ({
-                          ...p,
-                          weekday: Number(e.target.value),
-                        }))
-                      }
-                      className={cn(selectClass, "mt-2")}
-                    >
-                      {Object.keys(weekdayEs).map((k) => (
-                        <option key={k} value={k} className="bg-ink">
-                          {weekdayEs[Number(k)]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <div className="text-sm text-white/70 font-semibold">
-                      Inicio
-                    </div>
-                    <input aria-label="Inicio"
-                      type="time"
-                      value={form.start_time}
-                      onChange={(e) =>
-                        setForm((p) => ({ ...p, start_time: e.target.value }))
-                      }
-                      className={cn(inputClass, "mt-2")}
-                    />
-                  </div>
-
-                  <div>
-                    <div className="text-sm text-white/70 font-semibold">
-                      Fin
-                    </div>
-                    <input aria-label="Fin"
-                      type="time"
-                      value={form.end_time}
-                      onChange={(e) =>
-                        setForm((p) => ({ ...p, end_time: e.target.value }))
-                      }
-                      className={cn(inputClass, "mt-2")}
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
+                )}
+              </Field>
+              <Field label="Inicio" error={formError.time}>
+                {(p) => (
                   <input
-                    id="opt"
-                    type="checkbox"
-                    checked={form.is_optional}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, is_optional: e.target.checked }))
-                    }
+                    {...p}
+                    type="time"
+                    value={form.start_time}
+                    onChange={(e) => setForm((s) => ({ ...s, start_time: e.target.value }))}
+                    className={cn(fieldClass, "tabular-nums")}
                   />
-                  <label
-                    htmlFor="opt"
-                    className="text-sm text-white/80 font-semibold"
-                  >
-                    Marcar como opcional
-                  </label>
-                </div>
-
-                <div>
-                  <div className="text-sm text-white/70 font-semibold">
-                    Nota (opcional)
-                  </div>
-                  <input aria-label="Nota (opcional)"
-                    value={form.note}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, note: e.target.value }))
-                    }
-                    className={cn(inputClass, "mt-2")}
-                    placeholder="Ej. Tercer día dependiendo de la categoría…"
+                )}
+              </Field>
+              <Field label="Fin">
+                {(p) => (
+                  <input
+                    {...p}
+                    type="time"
+                    value={form.end_time}
+                    onChange={(e) => setForm((s) => ({ ...s, end_time: e.target.value }))}
+                    className={cn(fieldClass, "tabular-nums")}
                   />
-                </div>
-
-                <div className="flex gap-2 pt-2">
-                  <button
-                    onClick={save}
-                    disabled={busy}
-                    className="flex-1 h-11 rounded-md bg-rojo hover:bg-rojo-hover transition-colors font-semibold "
-                  >
-                    {busy ? "Guardando…" : "Guardar"}
-                  </button>
-                  <button
-                    onClick={() => setOpen(false)}
-                    className="h-11 px-4 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors font-semibold"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              </div>
+                )}
+              </Field>
             </div>
-          </div>
-        </div>
+
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={form.is_optional}
+                onChange={(e) => setForm((s) => ({ ...s, is_optional: e.target.checked }))}
+                className="h-5 w-5 accent-[#D50032]"
+              />
+              Marcar como opcional
+            </label>
+
+            <Field label="Nota (opcional)">
+              {(p) => (
+                <input
+                  {...p}
+                  value={form.note}
+                  onChange={(e) => setForm((s) => ({ ...s, note: e.target.value }))}
+                  className={fieldClass}
+                  placeholder="Ej. Tercer día según la categoría"
+                  maxLength={160}
+                />
+              )}
+            </Field>
+
+            {formError.db ? <ErrorBanner message={formError.db} /> : null}
+          </form>
+        </Modal>
+      )}
+
+      {toDelete && (
+        <ConfirmDialog
+          title="Eliminar horario"
+          message={`Se eliminará el horario del ${weekdayEs[toDelete.weekday] ?? "día"} de ${
+            catById.get(toDelete.category_id)?.name ?? "la categoría"
+          }. Esta acción no se puede deshacer.`}
+          busy={busy}
+          onConfirm={remove}
+          onCancel={() => setToDelete(null)}
+        />
       )}
     </div>
   );
