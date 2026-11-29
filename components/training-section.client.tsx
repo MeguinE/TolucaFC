@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import Reveal from "@/components/reveal";
 
 type Venue = { id: string; name: string; place: string | null };
 
@@ -127,17 +128,25 @@ export default async function TrainingSection({
   };
 
   return (
-    <section id="training" className={cn("w-full bg-ink text-white", className)}>
-      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:px-10 md:py-28">
-        <div className="max-w-3xl">
-          <h2 className="font-display text-[clamp(2.5rem,6vw,4.5rem)] font-bold uppercase leading-[0.95] text-balance">
-            Categorías y horarios
+    <section
+      id="training"
+      className={cn("grain relative isolate w-full overflow-hidden text-white", className)}
+    >
+      <div className="absolute inset-0 -z-20 bg-gradient-to-b from-ink via-[#1A0509] to-ink" />
+      <div className="absolute -left-40 top-20 -z-10 h-[32rem] w-[32rem] rounded-full bg-rojo/25 blur-[130px]" />
+
+      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:px-10 md:py-32">
+        <Reveal className="max-w-3xl">
+          <h2 className="font-display text-[clamp(2.75rem,7vw,5.5rem)] font-extrabold uppercase leading-[0.92]">
+            Categorías
+            <br />
+            <span className="text-outline">y horarios</span>
           </h2>
-          <p className="mt-5 max-w-prose text-base text-white/75 sm:text-lg">
+          <p className="mt-6 max-w-prose text-base text-white/80 sm:text-lg">
             Cada jugador entra a la categoría de su año de nacimiento. Entrenamos
             en Río Blanco y en Jalapilla.
           </p>
-        </div>
+        </Reveal>
 
         {c.length === 0 ? (
           <p className="mt-12 max-w-prose text-white/75">
@@ -146,8 +155,8 @@ export default async function TrainingSection({
           </p>
         ) : null}
 
-        <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {c.map((cat) => {
+        <div className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {c.map((cat, idx) => {
             const rows = schedulesByCategory.get(cat.id) ?? [];
 
             const byVenue = new Map<string, Schedule[]>();
@@ -169,84 +178,87 @@ export default async function TrainingSection({
             }
 
             const bg = categoryBg[cat.name];
-            const years =
-              cat.year_from === cat.year_to
-                ? `${cat.year_from}`
-                : `${Math.min(cat.year_from, cat.year_to)} a ${Math.max(
-                    cat.year_from,
-                    cat.year_to
-                  )}`;
+            const lo = Math.min(cat.year_from, cat.year_to);
+            const hi = Math.max(cat.year_from, cat.year_to);
+            const years = lo === hi ? `${lo}` : `${lo}–${String(hi).slice(2)}`;
 
             return (
-              <article
-                key={cat.id}
-                className="flex flex-col overflow-hidden rounded-[10px] border border-white/10 bg-ink-2"
-              >
-                <div className="relative flex min-h-36 w-full items-end border-b border-white/10">
-                  {bg ? (
-                    <>
+              <Reveal key={cat.id} delay={(idx % 3) * 90}>
+                <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] transition-[transform,border-color,box-shadow] duration-300 ease-out hover:border-rojo/60 hover:shadow-[0_24px_60px_rgba(213,0,50,0.18)] motion-safe:hover:-translate-y-1">
+                  <div className="relative flex min-h-48 w-full items-end overflow-hidden">
+                    {bg ? (
                       <Image
                         src={bg}
                         alt=""
                         fill
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        className="object-cover"
+                        className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-ink-2 via-ink/50 to-ink/10" />
-                    </>
-                  ) : null}
-                  <div className="relative w-full p-5 pt-16">
-                    <h3 className="break-words font-display text-3xl font-bold uppercase leading-none">
-                      {cat.name}
-                    </h3>
-                    <p className="mt-1 text-sm text-white/80">Nacidos {years}</p>
+                    ) : (
+                      <div className="absolute inset-0 bg-gradient-to-br from-rojo/40 to-ink" />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/55 to-ink/10" />
+                    <span
+                      aria-hidden
+                      className="absolute right-4 top-3 font-display text-6xl font-extrabold leading-none text-white/25"
+                    >
+                      {years}
+                    </span>
+                    <div className="relative w-full p-5 pt-20">
+                      <h3 className="break-words font-display text-4xl font-bold uppercase leading-none">
+                        {cat.name}
+                      </h3>
+                      <p className="mt-1 text-sm text-white/85">
+                        Nacidos {lo === hi ? lo : `${lo} a ${hi}`}
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex flex-1 flex-col gap-5 p-5">
-                  {venueIds.length === 0 ? (
-                    <p className="text-sm text-white/70">
-                      Horarios por confirmar. Pregunta por WhatsApp.
-                    </p>
-                  ) : (
-                    venueIds.map((vid) => {
-                      const venue = venueById.get(vid);
-                      const list = byVenue.get(vid) ?? [];
-                      const note = list.find((x) => x.note)?.note;
+                  <div className="flex flex-1 flex-col gap-5 p-5">
+                    {venueIds.length === 0 ? (
+                      <p className="text-sm text-white/70">
+                        Horarios por confirmar. Pregunta por WhatsApp.
+                      </p>
+                    ) : (
+                      venueIds.map((vid) => {
+                        const venue = venueById.get(vid);
+                        const list = byVenue.get(vid) ?? [];
+                        const note = list.find((x) => x.note)?.note;
 
-                      return (
-                        <div key={vid}>
-                          <h4 className="text-base font-semibold text-white">
-                            {venue?.name ?? "Sede"}
-                          </h4>
-                          {venue?.place ? (
-                            <p className="text-sm text-white/70">{venue.place}</p>
-                          ) : null}
+                        return (
+                          <div key={vid}>
+                            <h4 className="text-base font-semibold">
+                              {venue?.name ?? "Sede"}
+                            </h4>
+                            {venue?.place ? (
+                              <p className="text-sm text-white/70">{venue.place}</p>
+                            ) : null}
 
-                          <ul className="mt-2 divide-y divide-white/10 border-t border-white/10 text-sm">
-                            {list.map((r) => (
-                              <li
-                                key={r.id}
-                                className="flex items-baseline justify-between gap-3 py-2"
-                              >
-                                <span className="font-medium">
-                                  {weekdayEs[r.weekday] ?? `Día ${r.weekday}`}
-                                </span>
-                                <span className="tabular-nums text-white/80">
-                                  {fmtRange(r.start_time, r.end_time)}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                          {note ? (
-                            <p className="mt-2 text-sm text-white/70">{note}</p>
-                          ) : null}
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </article>
+                            <ul className="mt-2 divide-y divide-white/10 border-t border-white/10 text-sm">
+                              {list.map((r) => (
+                                <li
+                                  key={r.id}
+                                  className="flex items-baseline justify-between gap-3 py-2"
+                                >
+                                  <span className="font-medium">
+                                    {weekdayEs[r.weekday] ?? `Día ${r.weekday}`}
+                                  </span>
+                                  <span className="tabular-nums text-white/80">
+                                    {fmtRange(r.start_time, r.end_time)}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                            {note ? (
+                              <p className="mt-2 text-sm text-white/70">{note}</p>
+                            ) : null}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </article>
+              </Reveal>
             );
           })}
         </div>
