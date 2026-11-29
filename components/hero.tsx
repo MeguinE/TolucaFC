@@ -58,7 +58,7 @@ export default function Hero() {
           </div>
 
           <p
-            className="rise-in mt-10 text-sm text-white/70"
+            className="rise-in mt-10 pr-16 text-sm text-white/70"
             style={{ ["--delay" as string]: "240ms" }}
           >
             Visorías periódicas. Disciplina hoy, victoria mañana.
