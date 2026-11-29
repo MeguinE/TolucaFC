@@ -1,161 +1,94 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import Reveal from "@/components/reveal";
+
+const about = {
+  headline: "Formación, identidad y mentalidad ganadora",
+  description:
+    "Somos una academia enfocada en el desarrollo integral: disciplina, respeto, trabajo en equipo y fútbol competitivo. Entrenamos para crecer dentro y fuera de la cancha, representando a nuestra región con orgullo.",
+  items: [
+    {
+      title: "Misión",
+      text: "Formar futbolistas y personas con disciplina, valores y mentalidad competitiva, impulsando el talento local con entrenamiento profesional y acompañamiento integral.",
+    },
+    {
+      title: "Visión",
+      text: "Ser una academia referente en la región por su metodología, resultados deportivos y formación humana, proyectando talento a niveles superiores.",
+    },
+    {
+      title: "Nuestra historia",
+      text: "Nacimos con el objetivo de brindar a niños y jóvenes un espacio serio de formación deportiva. Creemos en el esfuerzo diario y en la pasión que se construye con trabajo.",
+    },
+  ],
+};
 
 export default function AboutSection({ className }: { className?: string }) {
-  const about = {
-    title: "Toluca Altas Montañas",
-    subtitle: "Formación, identidad y mentalidad ganadora",
-    description:
-      "Somos una academia enfocada en el desarrollo integral: disciplina, respeto, trabajo en equipo y fútbol competitivo. Entrenamos para crecer dentro y fuera de la cancha, representando a nuestra región con orgullo.",
-    mission:
-      "Formar futbolistas y personas con disciplina, valores y mentalidad competitiva, impulsando el talento local con entrenamiento profesional y acompañamiento integral.",
-    vision:
-      "Ser una academia referente en la región por su metodología, resultados deportivos y formación humana, proyectando talento a niveles superiores.",
-    values: [
-      "Disciplina",
-      "Respeto",
-      "Trabajo en equipo",
-      "Compromiso",
-      "Humildad",
-      "Identidad",
-    ],
-    background:
-      "Nacimos con el objetivo de brindar a niños y jóvenes un espacio serio de formación deportiva. Creemos en el esfuerzo diario y en la pasión que se construye con trabajo.",
-  };
-
   return (
     <section
       id="about"
-      className={cn(
-        "relative w-full overflow-hidden py-20 sm:py-24 text-white",
-        className
-      )}
+      className={cn("grain relative isolate w-full overflow-hidden text-white", className)}
     >
-      {/* ✅ FONDO ROJO PRO (no plano) */}
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,#7A0018_0%,#B00022_35%,#D50032_70%,#7A0018_100%)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(900px_500px_at_20%_15%,rgba(255,255,255,.14),transparent_60%)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(900px_500px_at_80%_85%,rgba(0,0,0,.25),transparent_60%)]" />
-      <div className="absolute inset-0 bg-black/25" />
+      <div className="absolute inset-0 -z-20 bg-[linear-gradient(160deg,#8F0020_0%,#D50032_48%,#5E0016_100%)]" />
+      <div className="absolute -right-32 -top-32 -z-10 h-[30rem] w-[30rem] rounded-full bg-white/10 blur-[110px]" />
 
-      {/* ✅ Marca de agua (logo grande) */}
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center select-none">
-        <Image
-          src="/img/toluca-logo.png"
-          alt="Marca de agua Toluca"
-          width={900}
-          height={900}
-          className="opacity-[0.08] w-[86%] max-w-[760px]"
-        />
-      </div>
+      {/* Palabra gigante de fondo */}
+      <p
+        aria-hidden
+        className="text-outline-soft pointer-events-none absolute -bottom-10 left-1/2 -z-10 -translate-x-1/2 select-none whitespace-nowrap font-display text-[clamp(8rem,28vw,24rem)] font-extrabold uppercase leading-none"
+      >
+        Toluca
+      </p>
 
-      <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10">
-        {/* Header */}
-        <div className="mx-auto max-w-4xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1 text-[11px] font-extrabold tracking-widest text-white backdrop-blur">
-            <span className="h-2 w-2 rounded-full bg-green-400" />
-            NUESTRA IDENTIDAD
-          </span>
+      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:px-10 md:py-32">
+        <div className="grid items-center gap-14 lg:grid-cols-12 lg:gap-16">
+          <Reveal className="lg:col-span-5">
+            <div className="relative mx-auto max-w-sm lg:max-w-none">
+              <div
+                aria-hidden
+                className="absolute -bottom-4 -left-4 h-full w-full rounded-[14px] border-2 border-white/40"
+              />
+              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[14px] bg-ink shadow-[0_30px_60px_rgba(0,0,0,0.45)]">
+                <Image
+                  src="/img/Alexis-vega.jpg"
+                  alt="Jugador de Toluca con cuernos de diablo rojo celebrando en la noche"
+                  fill
+                  sizes="(max-width: 1024px) 80vw, 40vw"
+                  className="object-cover"
+                />
+                <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink/70 to-transparent" />
+              </div>
+            </div>
+          </Reveal>
 
-          {/* ✅ Logo visible arriba (no solo watermark) */}
-          <div className="mt-6 flex justify-center">
-            <Image
-              src="/img/toluca-logo.png"
-              alt="Toluca Altas Montañas"
-              width={140}
-              height={140}
-              className="h-[92px] w-[92px] sm:h-[110px] sm:w-[110px] object-contain drop-shadow-[0_0_18px_rgba(255,255,255,.25)]"
-              priority={false}
-            />
-          </div>
+          <div className="lg:col-span-7">
+            <Reveal>
+              <h2 className="font-display text-[clamp(2.75rem,7vw,5.5rem)] font-extrabold uppercase leading-[0.92] text-balance">
+                {about.headline}
+              </h2>
+              <p className="mt-6 max-w-prose text-base leading-relaxed text-white/90 sm:text-lg">
+                {about.description}
+              </p>
+            </Reveal>
 
-          <h2 className="mt-6 text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight drop-shadow-[0_12px_30px_rgba(0,0,0,.35)]">
-            <span className="text-white">Toluca </span>
-            <span className="text-white">
-              <span className="text-black/90 bg-white/20 px-2 py-1 rounded-lg">
-                Altas Montañas
-              </span>
-            </span>
-          </h2>
-
-          <h3 className="mt-3 text-base sm:text-lg md:text-xl font-semibold text-white/90">
-            {about.subtitle}
-          </h3>
-
-          <p className="mt-5 text-sm sm:text-base md:text-lg leading-relaxed text-white/80">
-            {about.description}
-          </p>
-        </div>
-
-        {/* ✅ Cards GLASS (transparentes) */}
-        <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-          {/* Card base */}
-          <GlassCard title="Misión" accent="red">
-            {about.mission}
-          </GlassCard>
-
-          <GlassCard title="Visión" accent="white">
-            {about.vision}
-          </GlassCard>
-
-          <GlassCard title="Valores" accent="red">
-            <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {about.values.map((v) => (
-                <li
-                  key={v}
-                  className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2"
+            <dl className="mt-10 divide-y divide-white/25 border-y border-white/25">
+              {about.items.map((item, i) => (
+                <Reveal
+                  key={item.title}
+                  delay={i * 90}
+                  className="grid gap-2 py-6 sm:grid-cols-[10rem_1fr] sm:gap-8"
                 >
-                  <span className="h-2 w-2 rounded-full bg-green-400" />
-                  <span className="font-semibold text-white/90">{v}</span>
-                </li>
+                  <dt className="font-display text-3xl font-bold uppercase leading-none">
+                    {item.title}
+                  </dt>
+                  <dd className="max-w-prose leading-relaxed text-white/90">
+                    {item.text}
+                  </dd>
+                </Reveal>
               ))}
-            </ul>
-          </GlassCard>
-
-          <GlassCard title="Nuestra historia" accent="white">
-            {about.background}
-          </GlassCard>
+            </dl>
+          </div>
         </div>
-
-        {/* Separador */}
-        <div className="mt-12 flex items-center justify-center">
-          <div className="h-px w-full max-w-5xl bg-gradient-to-r from-transparent via-white/3 to-transparent" />
-        </div>
-
-        <p className="mt-6 text-center text-xs sm:text-sm text-white/85">
-          Identidad, disciplina y respeto: la base para competir en grande.
-        </p>
       </div>
     </section>
-  );
-}
-
-function GlassCard({
-  title,
-  accent,
-  children,
-}: {
-  title: string;
-  accent: "red" | "white";
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-3xl border border-white/20 bg-black/30 backdrop-blur-xl shadow-[0_30px_90px_rgba(0,0,0,.28)] overflow-hidden">
-      <div className="p-7 sm:p-8">
-        <h4
-          className={cn(
-            "text-xl sm:text-2xl font-extrabold",
-            accent === "red" ? "text-white" : "text-white"
-          )}
-        >
-          {title}
-        </h4>
-
-        {title !== "Valores" ? (
-          <p className="mt-3 text-white/80 leading-relaxed">{children}</p>
-        ) : (
-          <div>{children}</div>
-        )}
-      </div>
-    </div>
   );
 }

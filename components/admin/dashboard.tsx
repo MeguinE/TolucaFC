@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import HorariosAdmin from "@/components/admin/horariosAdmin";
@@ -20,10 +19,7 @@ import {
   Eye,
   Menu,
   X,
-  ChevronRight,
   CalendarDays,
-  Phone,
-  Shield,
 } from "lucide-react";
 
 type Venue = { id: string; name: string; place: string | null };
@@ -55,17 +51,38 @@ function formatFecha(s: string) {
   }).format(d);
 }
 
+function parseBirth(birthDate: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(birthDate ?? "");
+  if (!m) return null;
+  return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
+}
+
 function calcAge(birthDate: string) {
-  const d = new Date(birthDate);
-  if (Number.isNaN(d.getTime())) return null;
+  const b = parseBirth(birthDate);
+  if (!b) return null;
   const now = new Date();
-  let age = now.getFullYear() - d.getFullYear();
-  const m = now.getMonth() - d.getMonth();
-  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age--;
+  let age = now.getFullYear() - b.y;
+  const m = now.getMonth() + 1 - b.m;
+  if (m < 0 || (m === 0 && now.getDate() < b.d)) age--;
   return age;
 }
 
-function normalize(v: any, fallback: string) {
+function formatNacimiento(birthDate: string) {
+  const b = parseBirth(birthDate);
+  if (!b) return "—";
+  return new Intl.DateTimeFormat("es-MX", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(b.y, b.m - 1, b.d)));
+}
+
+function plural(n: number, one: string, many: string) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+function normalize(v: unknown, fallback: string) {
   return v == null || v === "" ? fallback : String(v);
 }
 
@@ -115,6 +132,9 @@ export default function Dashboard() {
   const [page, setPage] = useState(1);
   const [detailRow, setDetailRow] = useState<RegistrationRow | null>(null);
 
+  const detailCloseRef = useRef<HTMLButtonElement>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
+
   const PAGE_SIZE = 15;
 
   const [loading, setLoading] = useState(true);
@@ -146,7 +166,7 @@ export default function Dashboard() {
       setError(error.message);
       setRows([]);
     } else {
-      const mapped: RegistrationRow[] = (data ?? []).map((r: any) => ({
+      const mapped: RegistrationRow[] = (data ?? []).map((r: Record<string, any>) => ({
         id: r.id,
         full_name: r.full_name,
         birth_date: r.birth_date,
@@ -234,8 +254,8 @@ export default function Dashboard() {
       paginados,
       totalPages,
       safePage,
-      sedesCount: Math.max(0, sedes.length - 1),
-      catsCount: Math.max(0, categorias.length - 1),
+      sedesCount: Array.from(sedesSet).filter((x) => x !== "Sin sede").length,
+      catsCount: Array.from(catsSet).filter((x) => x !== "Sin categoría").length,
     };
   }, [rows, q, sedeSel, catSel, page, PAGE_SIZE]);
 
@@ -253,533 +273,422 @@ export default function Dashboard() {
     }
   };
 
-  const shell = "min-h-screen bg-zinc-950 text-white relative overflow-hidden";
-
   const panel =
-    "rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-md shadow-[0_30px_90px_rgba(0,0,0,.45)]";
+    "rounded-2xl border border-white/10 bg-white/[0.04] shadow-[0_20px_50px_rgba(0,0,0,0.25)] backdrop-blur-sm";
+  const soft = "rounded-2xl border border-white/10 bg-white/[0.04]";
+  const fieldBase =
+    "h-11 w-full rounded-md border border-white/20 bg-ink px-3 text-sm text-white placeholder:text-white/60 " +
+    "focus-visible:border-rojo-claro focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-rojo-claro";
+  const input = fieldBase;
+  const select = fieldBase;
 
-  const soft =
-    "rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md";
+  const titles: Record<AdminView, string> = {
+    registros: "Registros",
+    horarios: "Horarios",
+    sedes: "Sedes",
+    categorias: "Categorías",
+  };
 
-  const input =
-    "h-11 w-full rounded-xl bg-black/40 border border-white/10 px-4 text-sm text-white placeholder:text-white/40 outline-none " +
-    "focus-visible:ring-2 focus-visible:ring-[#D50032]/30 focus-visible:border-[#D50032]";
+  const closeDetail = () => setDetailRow(null);
+  const closeDrawer = () => setMobileOpen(false);
+  useDialog(!!detailRow, closeDetail, detailCloseRef);
+  useDialog(mobileOpen, closeDrawer, drawerCloseRef);
 
-  const select =
-    "h-11 w-full rounded-xl bg-black/40 border border-white/10 px-4 text-sm text-white outline-none " +
-    "focus-visible:ring-2 focus-visible:ring-[#D50032]/30 focus-visible:border-[#D50032]";
+  const btn =
+    "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-white/20 px-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-50 sm:px-4";
+
+  const sidebar = (
+    <>
+      <div className="p-5">
+        <Brand />
+      </div>
+      <div className="flex-1 overflow-y-auto px-3">
+        <Nav
+          active={active}
+          onChange={(v) => {
+            setActive(v);
+            setMobileOpen(false);
+          }}
+        />
+      </div>
+      <div className="border-t border-white/10 p-4">
+        <button onClick={handleLogout} className={cn(btn, "w-full")}>
+          <LogOut size={16} strokeWidth={1.75} aria-hidden />
+          Cerrar sesión
+        </button>
+      </div>
+    </>
+  );
 
   return (
-    <div className={shell}>
-      {/* Modal de detalle del jugador */}
+    <div className="relative min-h-screen overflow-x-clip bg-ink text-white lg:flex">
+      <div aria-hidden className="pointer-events-none fixed -right-40 -top-40 h-[34rem] w-[34rem] rounded-full bg-rojo/20 blur-[140px]" />
+      {/* Detalle del jugador */}
       {detailRow && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-          onClick={() => setDetailRow(null)}
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4"
+          onClick={closeDetail}
         >
           <div
-            className={cn(panel, "w-full max-w-md overflow-hidden")}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="detalle-titulo"
+            className={cn(panel, "max-h-[90vh] w-full max-w-md overflow-y-auto")}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="h-1 bg-[#D50032]" />
-            <div className="p-5 border-b border-white/10 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="h-11 w-11 rounded-xl bg-black/40 border border-white/10 grid place-items-center font-extrabold text-lg shrink-0">
-                  {(String(detailRow.full_name ?? "X")[0] || "X").toUpperCase()}
-                </div>
-                <div className="min-w-0">
-                  <div className="font-extrabold truncate">{detailRow.full_name}</div>
-                  <div className="text-xs text-white/60 truncate">{formatFecha(detailRow.created_at)}</div>
-                </div>
+            <div className="flex items-start justify-between gap-3 border-b border-white/10 p-5">
+              <div className="min-w-0">
+                <h2
+                  id="detalle-titulo"
+                  className="break-words font-display text-2xl font-bold uppercase leading-tight"
+                >
+                  {detailRow.full_name}
+                </h2>
+                <p className="mt-1 text-sm text-white/70">
+                  Registrado el {formatFecha(detailRow.created_at)}
+                </p>
               </div>
               <button
-                onClick={() => setDetailRow(null)}
-                className="h-9 w-9 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition grid place-items-center shrink-0"
+                ref={detailCloseRef}
+                onClick={closeDetail}
+                aria-label="Cerrar detalle"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-white/20 transition-colors hover:bg-white/10"
               >
-                <X size={16} />
+                <X size={18} strokeWidth={1.75} aria-hidden />
               </button>
             </div>
-            <div className="p-5 grid grid-cols-2 gap-4">
+            <dl className="grid grid-cols-2 gap-5 p-5">
               {[
                 ["Edad", calcAge(detailRow.birth_date) != null ? `${calcAge(detailRow.birth_date)} años` : "—"],
                 ["Teléfono", detailRow.phone ?? "—"],
                 ["Categoría", normalize(detailRow.category?.name, "Sin categoría")],
                 ["Sede", normalize(detailRow.venue?.name, "Sin sede")],
-                ["Nacimiento", detailRow.birth_date ?? "—"],
+                ["Nacimiento", formatNacimiento(detailRow.birth_date)],
                 ["Registro", formatFecha(detailRow.created_at)],
               ].map(([k, v]) => (
-                <div key={k}>
-                  <div className="text-[11px] font-extrabold uppercase tracking-[0.15em] text-white/50 mb-1">{k}</div>
-                  <div className="font-semibold text-sm text-white">{v}</div>
+                <div key={k} className="min-w-0">
+                  <dt className="text-sm text-white/70">{k}</dt>
+                  <dd className="mt-0.5 break-words font-medium">{v}</dd>
                 </div>
               ))}
-            </div>
-            <div className="px-5 pb-5">
-              <button
-                onClick={() => copyPhone(detailRow.phone ?? "")}
-                className="w-full h-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition font-extrabold text-sm flex items-center justify-center gap-2"
-              >
-                <Copy size={15} />
-                Copiar teléfono
-              </button>
+            </dl>
+            <div className="flex gap-3 px-5 pb-5">
+              {detailRow.phone ? (
+                <>
+                  <button onClick={() => copyPhone(detailRow.phone)} className={cn(btn, "flex-1")}>
+                    <Copy size={16} strokeWidth={1.75} aria-hidden />
+                    Copiar teléfono
+                  </button>
+                  <a
+                    href={`https://wa.me/52${detailRow.phone.replace(/\D/g, "")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-11 flex-1 items-center justify-center rounded-md bg-rojo px-3 text-sm font-semibold text-white transition-colors hover:bg-rojo-hover"
+                  >
+                    Abrir WhatsApp
+                  </a>
+                </>
+              ) : (
+                <p className="text-sm text-white/70">Este registro no tiene teléfono.</p>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {/* Background premium */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_500px_at_20%_10%,rgba(213,0,50,.25),transparent_60%)]" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_500px_at_85%_80%,rgba(213,0,50,.12),transparent_60%)]" />
-      <div className="pointer-events-none absolute inset-0 opacity-[0.12] bg-[linear-gradient(to_right,rgba(255,255,255,.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,.08)_1px,transparent_1px)] bg-[size:42px_42px]" />
-
-      {/* Mobile drawer */}
+      {/* Menú móvil */}
       {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-50">
-          <div
-            className="absolute inset-0 bg-black/70"
-            onClick={() => setMobileOpen(false)}
-          />
-          <aside className="absolute left-0 top-0 h-full w-[320px] p-4">
-            <div className={cn(panel, "h-full p-4 flex flex-col")}>
-              <div className="flex items-center justify-between">
-                <Brand />
-                <button
-                  className="h-10 w-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  <X className="mx-auto" size={18} />
-                </button>
-              </div>
-
-              <Nav active={active} onChange={(v) => setActive(v)} />
-
-              <div className="mt-auto pt-4 border-t border-white/10">
-                <button
-                  onClick={handleLogout}
-                  className="w-full h-11 rounded-xl bg-black/40 border border-white/10 hover:bg-black/55 transition font-extrabold flex items-center justify-center gap-2"
-                >
-                  <LogOut size={16} />
-                  Cerrar sesión
-                </button>
-              </div>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menú del panel"
+          className="fixed inset-0 z-50 lg:hidden"
+        >
+          <div className="absolute inset-0 bg-black/70" onClick={closeDrawer} />
+          <aside className="absolute left-0 top-0 flex h-full w-72 max-w-[85vw] flex-col border-r border-white/10 bg-ink-2">
+            <div className="flex justify-end p-2 pb-0">
+              <button
+                ref={drawerCloseRef}
+                onClick={closeDrawer}
+                aria-label="Cerrar menú"
+                className="grid h-11 w-11 place-items-center rounded-md transition-colors hover:bg-white/10"
+              >
+                <X size={20} strokeWidth={1.75} aria-hidden />
+              </button>
             </div>
+            {sidebar}
           </aside>
         </div>
       )}
 
-      <div className="relative flex">
-        {/* Sidebar desktop */}
-        <aside className="hidden lg:flex w-[320px] p-6">
-          <div
-            className={cn(panel, "w-full flex flex-col h-[calc(100vh-3rem)]")}
-          >
-            <div className="p-5">
-              <Brand />
-            </div>
+      {/* Barra lateral de escritorio */}
+      <aside className="sticky top-0 z-10 hidden h-screen w-64 shrink-0 flex-col border-r border-white/10 bg-ink-2/90 backdrop-blur-md lg:flex">
+        <div className="h-1 w-full bg-rojo" aria-hidden />
+        {sidebar}
+      </aside>
 
-            <div className="px-5 pb-5 overflow-y-auto flex-1">
-              <Nav active={active} onChange={(v) => setActive(v)} />
-            </div>
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-30 border-b border-white/10 bg-ink/80 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
+            <button
+              className="grid h-11 w-11 place-items-center rounded-md border border-white/20 transition-colors hover:bg-white/10 lg:hidden"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Abrir menú"
+            >
+              <Menu size={20} strokeWidth={1.75} aria-hidden />
+            </button>
 
-            <div className="px-5 py-5 border-t border-white/10 bg-black/20">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-black/40 border border-white/10 grid place-items-center">
-                  <Shield size={18} />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs text-white/60">Sesión</div>
-                  <div className="font-extrabold truncate">Administrador</div>
-                </div>
-              </div>
+            <h1 className="font-display text-3xl font-bold uppercase leading-none">
+              {titles[active]}
+            </h1>
 
-              <button
-                onClick={handleLogout}
-                className="mt-4 w-full h-11 rounded-xl bg-[#D50032] hover:bg-[#B8002A] transition font-extrabold flex items-center justify-center gap-2 shadow-[0_14px_30px_rgba(213,0,50,.18)]"
-              >
-                <LogOut size={16} />
-                Cerrar sesión
-              </button>
-            </div>
-          </div>
-        </aside>
-
-        {/* Main */}
-        {/* Main */}
-        <main className="flex-1">
-          {/* Topbar (siempre visible) */}
-          <div className="sticky top-0 z-40 border-b border-white/10 bg-black/50 backdrop-blur-md">
-            <div className="mx-auto max-w-7xl px-6 md:px-10 py-3 flex items-center gap-3">
-              <button
-                className="lg:hidden h-10 w-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition"
-                onClick={() => setMobileOpen(true)}
-              >
-                <Menu className="mx-auto" size={18} />
-              </button>
-
-              <div className="hidden sm:flex items-center gap-2 text-sm text-white/70">
-                <span className="font-extrabold text-white">
-                  Panel de Administración
-                </span>
-                <ChevronRight size={16} className="text-white/35" />
-                <span className="text-[#FF2A4D] font-extrabold">
-                  Toluca Altas Montañas
-                </span>
-
-                {/* opcional: mostrar pestaña actual */}
-                <ChevronRight size={16} className="text-white/35" />
-                <span className="font-extrabold text-white/80">
-                  {active === "registros"
-                    ? "Registros"
-                    : active === "horarios"
-                    ? "Horarios"
-                    : active === "sedes"
-                    ? "Sedes"
-                    : "Categorías"}
-                </span>
-              </div>
-
-              {/* Acciones: solo para Registros */}
+            {active === "registros" && (
               <div className="ml-auto flex items-center gap-2">
-                {active === "registros" ? (
-                  <>
-                    <button
-                      onClick={load}
-                      className="h-10 px-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition flex items-center gap-2 text-sm font-extrabold"
-                      disabled={loading}
-                    >
-                      <RefreshCw
-                        size={16}
-                        className={loading ? "animate-spin" : ""}
-                      />
-                      Refrescar
-                    </button>
-
-                    <button
-                      onClick={() => exportCSV(data.filtrados)}
-                      className="h-10 px-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition flex items-center gap-2 text-sm font-extrabold"
-                    >
-                      <Download size={16} />
-                      Exportar
-                    </button>
-                  </>
-                ) : (
-                  // opcional: acciones genéricas cuando no es registros
-                  <button
-                    onClick={() =>
-                      window.scrollTo({ top: 0, behavior: "smooth" })
-                    }
-                    className="h-10 px-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition flex items-center gap-2 text-sm font-extrabold"
-                  >
-                    ↑ Arriba
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* ========================= */}
-          {/* VISTAS (se renderiza UNA) */}
-          {/* ========================= */}
-
-          {/* ✅ REGISTROS */}
-          {active === "registros" && (
-            <>
-              {/* Header */}
-              <section className="mx-auto max-w-7xl px-6 md:px-10 pt-6">
-                <div
-                  className={cn(panel, "p-6 sm:p-7 relative overflow-hidden")}
+                <button onClick={load} disabled={loading} className={btn} aria-label="Refrescar registros">
+                  <RefreshCw
+                    size={16}
+                    strokeWidth={1.75}
+                    className={loading ? "animate-spin motion-reduce:animate-none" : ""}
+                    aria-hidden
+                  />
+                  <span className="hidden sm:inline">Refrescar</span>
+                </button>
+                <button
+                  onClick={() => exportCSV(data.filtrados)}
+                  disabled={data.filtrados.length === 0}
+                  className={btn}
+                  aria-label="Exportar a CSV"
                 >
-                  <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(700px_220px_at_20%_0%,rgba(213,0,50,.22),transparent_55%)]" />
-                  <div className="absolute -top-20 -right-20 h-56 w-56 rounded-full bg-[#D50032]/10 blur-3xl" />
+                  <Download size={16} strokeWidth={1.75} aria-hidden />
+                  <span className="hidden sm:inline">Exportar CSV</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </header>
 
-                  <div className="relative flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-                    <div>
-                      <div className="inline-flex items-center gap-2 rounded-full border border-[#D50032]/30 bg-[#D50032]/15 px-4 py-1 text-[11px] font-extrabold tracking-widest">
-                        ADMIN
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+          {active === "registros" && (
+            <div className="space-y-5">
+              <div
+                className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+                aria-live="polite"
+                aria-busy={loading}
+              >
+                {[
+                  { icon: <Users size={18} strokeWidth={1.75} aria-hidden />, n: data.total, one: "registro", many: "registros" },
+                  { icon: <CalendarDays size={18} strokeWidth={1.75} aria-hidden />, n: data.last30, one: "nuevo en 30 días", many: "nuevos en 30 días" },
+                  { icon: <MapPin size={18} strokeWidth={1.75} aria-hidden />, n: data.sedesCount, one: "sede", many: "sedes" },
+                  { icon: <Tags size={18} strokeWidth={1.75} aria-hidden />, n: data.catsCount, one: "categoría", many: "categorías" },
+                ].map((t) => (
+                  <div key={t.many} className={cn(panel, "flex items-center gap-3 p-3 sm:p-4")}>
+                    <span className="hidden h-10 w-10 shrink-0 place-items-center rounded-lg bg-rojo/20 text-rojo-claro min-[400px]:grid">
+                      {t.icon}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="font-display text-3xl font-bold leading-none tabular-nums">
+                        {loading ? "–" : t.n}
                       </div>
-
-                      <h1 className="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight">
-                        Registros{" "}
-                        <span className="text-[#FF2A4D]">de Interesados</span>
-                      </h1>
-
-                      <p className="mt-2 text-sm text-white/65">
-                        Consulta, filtra y administra los registros capturados
-                        desde la landing.
-                      </p>
-                    </div>
-
-                    <Link
-                      href="/#registro"
-                      className="inline-flex items-center justify-center rounded-xl px-5 py-3 font-extrabold bg-[#D50032] hover:bg-[#B8002A] transition shadow-[0_14px_30px_rgba(213,0,50,.18)]"
-                    >
-                      ＋ Nuevo registro
-                    </Link>
-                  </div>
-                </div>
-              </section>
-
-              {/* Content */}
-              <section className="mx-auto max-w-7xl px-6 md:px-10 py-6 space-y-5">
-                {error ? (
-                  <div className="rounded-xl border border-[#D50032]/25 bg-[#D50032]/10 p-4 text-sm text-[#FFD1DA]">
-                    <b className="mr-2">⚠</b>
-                    {error}
-                  </div>
-                ) : null}
-
-                {/* KPIs */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <Kpi
-                    icon={<Users size={18} />}
-                    title="Registros totales"
-                    value={data.total}
-                    hint="Global"
-                  />
-                  <Kpi
-                    icon={<CalendarDays size={18} />}
-                    title="Últimos 30 días"
-                    value={data.last30}
-                    hint="Actividad"
-                  />
-                  <Kpi
-                    icon={<MapPin size={18} />}
-                    title="Sedes"
-                    value={data.sedesCount}
-                    hint="Distribución"
-                  />
-                  <Kpi
-                    icon={<Tags size={18} />}
-                    title="Categorías"
-                    value={data.catsCount}
-                    hint="Academia"
-                  />
-                </div>
-
-                {/* Filters */}
-                <div className={cn(soft, "p-4 sm:p-5")}>
-                  <div className="flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
-                    <div className="flex flex-col md:flex-row gap-3 w-full">
-                      <div className="flex-1 relative">
-                        <Search
-                          size={16}
-                          className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40"
-                        />
-                        <input
-                          value={q}
-                          onChange={(e) => setQ(e.target.value)}
-                          placeholder="Buscar por nombre, teléfono, sede o categoría…"
-                          className={cn(input, "pl-11")}
-                        />
+                      <div className="mt-1 text-sm text-white/75">
+                        {t.n === 1 ? t.one : t.many}
                       </div>
-
-                      <select
-                        value={sedeSel}
-                        onChange={(e) => setSedeSel(e.target.value)}
-                        className={cn(select, "md:w-64")}
-                      >
-                        {data.sedes.map((s) => (
-                          <option key={s} value={s} className="bg-zinc-950">
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-
-                      <select
-                        value={catSel}
-                        onChange={(e) => setCatSel(e.target.value)}
-                        className={cn(select, "md:w-64")}
-                      >
-                        {data.categorias.map((c) => (
-                          <option key={c} value={c} className="bg-zinc-950">
-                            {c}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="text-sm text-white/60">
-                      Mostrando:{" "}
-                      <b className="text-white">
-                        {loading ? "…" : data.filtrados.length}
-                      </b>
                     </div>
                   </div>
+                ))}
+              </div>
+
+              {error ? (
+                <div
+                  role="alert"
+                  className="flex items-center justify-between gap-3 rounded-md border border-destructive/50 bg-destructive/15 p-4 text-sm"
+                >
+                  <span>No se pudieron cargar los registros. Revisa tu conexión.</span>
+                  <button onClick={load} className={btn}>
+                    Reintentar
+                  </button>
                 </div>
+              ) : null}
 
-                {/* Table */}
-                <div className={cn(panel, "overflow-hidden")}>
-                  <div className="px-4 sm:px-6 py-4 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#D50032]" />
-                      <h2 className="font-extrabold">Listado</h2>
-                      <span className="text-xs text-white/60">
-                        ({loading ? "…" : data.filtrados.length})
-                      </span>
-                    </div>
+              <div className={cn(soft, "p-4")}>
+                <div className="flex flex-col gap-3 md:flex-row">
+                  <div className="relative flex-1">
+                    <Search
+                      size={16}
+                      strokeWidth={1.75}
+                      aria-hidden
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/60"
+                    />
+                    <input
+                      type="search"
+                      value={q}
+                      onChange={(e) => setQ(e.target.value)}
+                      aria-label="Buscar por nombre, teléfono, sede o categoría"
+                      placeholder="Buscar jugador o teléfono"
+                      className={cn(input, "pl-10")}
+                    />
                   </div>
+                  <select
+                    value={sedeSel}
+                    onChange={(e) => setSedeSel(e.target.value)}
+                    aria-label="Filtrar por sede"
+                    className={cn(select, "md:w-56")}
+                  >
+                    {data.sedes.map((s) => (
+                      <option key={s} value={s}>
+                        {s === "Todas" ? "Todas las sedes" : s}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={catSel}
+                    onChange={(e) => setCatSel(e.target.value)}
+                    aria-label="Filtrar por categoría"
+                    className={cn(select, "md:w-56")}
+                  >
+                    {data.categorias.map((c) => (
+                      <option key={c} value={c}>
+                        {c === "Todas" ? "Todas las categorías" : c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
-                  <div className="hidden md:grid grid-cols-12 gap-3 px-4 sm:px-6 py-3 border-t border-white/10 text-[11px] font-extrabold uppercase tracking-[0.18em] text-white/60 bg-black/25">
-                    <div className="col-span-4">Jugador</div>
-                    <div className="col-span-2">Edad</div>
-                    <div className="col-span-2">Teléfono</div>
-                    <div className="col-span-2">Categoría</div>
-                    <div className="col-span-1">Sede</div>
-                    <div className="col-span-1 text-right">Acciones</div>
-                  </div>
-
-                  <div className="divide-y divide-white/10">
+              <div className={cn(panel, "overflow-hidden")}>
+                <table className="w-full text-left text-sm">
+                  <caption className="border-b border-white/10 px-4 py-3 text-left text-sm text-white/75">
+                    {loading ? "Cargando…" : plural(data.filtrados.length, "registro", "registros")}
+                  </caption>
+                  <thead className="hidden border-b border-white/10 text-white/75 md:table-header-group">
+                    <tr>
+                      <th scope="col" className="px-4 py-3 font-medium">Jugador</th>
+                      <th scope="col" className="px-4 py-3 font-medium">Edad</th>
+                      <th scope="col" className="px-4 py-3 font-medium">Teléfono</th>
+                      <th scope="col" className="px-4 py-3 font-medium">Categoría</th>
+                      <th scope="col" className="px-4 py-3 font-medium">Sede</th>
+                      <th scope="col" className="px-4 py-3 text-right font-medium">
+                        <span className="sr-only">Acciones</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="block divide-y divide-white/10 md:table-row-group">
                     {loading ? (
-                      <div className="px-4 sm:px-6 py-10 text-white/60">
-                        Cargando…
-                      </div>
+                      <tr className="block md:table-row">
+                        <td colSpan={6} className="block px-4 py-10 text-white/70 md:table-cell">
+                          Cargando…
+                        </td>
+                      </tr>
                     ) : data.filtrados.length === 0 ? (
-                      <div className="px-4 sm:px-6 py-10 text-white/60">
-                        No hay resultados con esos filtros.
-                      </div>
+                      <tr className="block md:table-row">
+                        <td colSpan={6} className="block px-4 py-10 text-white/70 md:table-cell">
+                          {data.total === 0
+                            ? "Todavía no hay registros. Aparecerán aquí cuando alguien se registre en la página."
+                            : "Ningún registro coincide con los filtros."}
+                        </td>
+                      </tr>
                     ) : (
                       data.paginados.map((r) => {
                         const sede = normalize(r.venue?.name, "Sin sede");
-                        const cat = normalize(
-                          r.category?.name,
-                          "Sin categoría"
-                        );
+                        const cat = normalize(r.category?.name, "Sin categoría");
                         const age = calcAge(r.birth_date);
-
                         return (
-                          <div
+                          <tr
                             key={r.id}
-                            className="grid grid-cols-12 gap-3 px-4 sm:px-6 py-4 items-center hover:bg-white/[0.03] transition"
+                            className="block px-4 py-3 transition-colors hover:bg-white/[0.04] md:table-row md:px-0 md:py-0"
                           >
-                            {/* Jugador */}
-                            <div className="col-span-12 md:col-span-4 flex items-center gap-3 min-w-0">
-                              <div className="h-10 w-10 rounded-xl bg-black/40 border border-white/10 grid place-items-center font-extrabold">
-                                {(
-                                  String(r.full_name ?? "X")[0] || "X"
-                                ).toUpperCase()}
-                              </div>
-                              <div className="min-w-0">
-                                <div className="font-extrabold truncate">
-                                  {r.full_name}
+                            <td className="block min-w-0 max-w-full py-1 md:table-cell md:max-w-xs md:px-4 md:py-3">
+                              <div className="flex items-start gap-3">
+                                <span
+                                  aria-hidden
+                                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-rojo/25 font-display text-lg font-bold uppercase"
+                                >
+                                  {Array.from(String(r.full_name ?? "?").trim())[0] ?? "?"}
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="break-words font-semibold">{r.full_name}</div>
+                                  <div className="text-xs text-white/70">
+                                    Registrado el {formatFecha(r.created_at)}
+                                  </div>
                                 </div>
-                                <div className="text-xs text-white/60 truncate">
-                                  {formatFecha(r.created_at)}
-                                </div>
                               </div>
-                            </div>
-
-                            {/* Edad */}
-                            <div className="col-span-6 md:col-span-2 text-white/80">
+                            </td>
+                            <td className="block whitespace-nowrap py-1 tabular-nums md:table-cell md:px-4 md:py-3">
+                              <span className="text-white/70 md:hidden">Edad: </span>
                               {age == null ? "—" : `${age} años`}
-                            </div>
-
-                            {/* Tel */}
-                            <div className="col-span-6 md:col-span-2 flex items-center gap-2">
-                              <Phone size={16} className="text-white/45" />
-                              <span className="font-semibold">
-                                {r.phone ?? "—"}
-                              </span>
-                            </div>
-
-                            {/* Cat */}
-                            <div className="col-span-6 md:col-span-2">
-                              <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-extrabold bg-[#D50032] text-white shadow-[0_12px_24px_rgba(213,0,50,.14)]">
-                                {cat}
-                              </span>
-                            </div>
-
-                            {/* Sede */}
-                            <div className="col-span-6 md:col-span-1">
-                              <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-extrabold bg-black/35 border border-white/10 text-white">
-                                {sede}
-                              </span>
-                            </div>
-
-                            {/* Acciones */}
-                            <div className="col-span-12 md:col-span-1 md:justify-end flex gap-2">
-                              <button
-                                onClick={() => copyPhone(r.phone ?? "")}
-                                className="h-9 w-9 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition grid place-items-center"
-                                title="Copiar teléfono"
-                              >
-                                <Copy size={16} />
-                              </button>
-
-                              <button
-                                onClick={() => setDetailRow(r)}
-                                className="h-9 w-9 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition grid place-items-center"
-                                title="Ver detalle"
-                              >
-                                <Eye size={16} />
-                              </button>
-                            </div>
-                          </div>
+                            </td>
+                            <td className="block whitespace-nowrap py-1 tabular-nums md:table-cell md:px-4 md:py-3">
+                              <span className="text-white/70 md:hidden">Teléfono: </span>
+                              {r.phone ?? "—"}
+                            </td>
+                            <td className="block py-1 md:table-cell md:px-4 md:py-3">
+                              <span className="text-white/70 md:hidden">Categoría: </span>
+                              <span className="inline-block break-words rounded-full bg-rojo/20 px-2.5 py-0.5 text-sm font-medium text-white">{cat}</span>
+                            </td>
+                            <td className="block py-1 md:table-cell md:px-4 md:py-3">
+                              <span className="text-white/70 md:hidden">Sede: </span>
+                              <span className="break-words">{sede}</span>
+                            </td>
+                            <td className="block py-1 md:table-cell md:px-4 md:py-3">
+                              <div className="flex gap-2 md:justify-end">
+                                <button
+                                  onClick={() => copyPhone(r.phone ?? "")}
+                                  disabled={!r.phone}
+                                  className="grid h-11 w-11 place-items-center rounded-md border border-white/20 transition-colors hover:bg-white/10 disabled:opacity-40"
+                                  aria-label={`Copiar teléfono de ${r.full_name}`}
+                                  title="Copiar teléfono"
+                                >
+                                  <Copy size={16} strokeWidth={1.75} aria-hidden />
+                                </button>
+                                <button
+                                  onClick={() => setDetailRow(r)}
+                                  className="grid h-11 w-11 place-items-center rounded-md border border-white/20 transition-colors hover:bg-white/10"
+                                  aria-label={`Ver detalle de ${r.full_name}`}
+                                  title="Ver detalle"
+                                >
+                                  <Eye size={16} strokeWidth={1.75} aria-hidden />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
                         );
                       })
                     )}
-                  </div>
-                </div>
+                  </tbody>
+                </table>
+              </div>
 
-                {/* Paginación */}
-                {data.totalPages > 1 && (
-                  <div className={cn(soft, "p-3 flex items-center justify-between gap-3 flex-wrap")}>
-                    <span className="text-sm text-white/60">
-                      Página <b className="text-white">{data.safePage}</b> de <b className="text-white">{data.totalPages}</b>
-                      {" "}· <b className="text-white">{data.filtrados.length}</b> registros
-                    </span>
-                    <div className="flex gap-1.5 flex-wrap">
-                      <PagBtn label="← Anterior" disabled={data.safePage <= 1} onClick={() => setPage((p) => p - 1)} />
-                      {Array.from({ length: Math.min(data.totalPages, 5) }, (_, i) => {
-                        const p = data.safePage <= 3 ? i + 1 : data.safePage - 2 + i;
-                        if (p < 1 || p > data.totalPages) return null;
-                        return (
-                          <PagBtn key={p} label={String(p)} active={p === data.safePage} onClick={() => setPage(p)} />
-                        );
-                      })}
-                      <PagBtn label="Siguiente →" disabled={data.safePage >= data.totalPages} onClick={() => setPage((p) => p + 1)} />
-                    </div>
+              {data.totalPages > 1 && (
+                <nav
+                  aria-label="Paginación"
+                  className="flex flex-wrap items-center justify-between gap-3"
+                >
+                  <span className="text-sm text-white/75">
+                    Página {data.safePage} de {data.totalPages}
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    <PagBtn label="Anterior" disabled={data.safePage <= 1} onClick={() => setPage((p) => p - 1)} />
+                    {Array.from({ length: Math.min(data.totalPages, 5) }, (_, i) => {
+                      const p = data.safePage <= 3 ? i + 1 : data.safePage - 2 + i;
+                      if (p < 1 || p > data.totalPages) return null;
+                      return (
+                        <PagBtn key={p} label={String(p)} active={p === data.safePage} onClick={() => setPage(p)} />
+                      );
+                    })}
+                    <PagBtn label="Siguiente" disabled={data.safePage >= data.totalPages} onClick={() => setPage((p) => p + 1)} />
                   </div>
-                )}
-
-                <p className="text-center text-xs text-white/50 pt-1">
-                  Toluca Altas Montañas • Panel administrativo
-                </p>
-              </section>
-            </>
+                </nav>
+              )}
+            </div>
           )}
 
-          {/* ✅ HORARIOS */}
           {active === "horarios" && (
-            <section className="mx-auto max-w-7xl px-6 md:px-10 py-6">
-              <HorariosAdmin
-                panelClass={panel}
-                softClass={soft}
-                inputClass={input}
-                selectClass={select}
-              />
-            </section>
+            <HorariosAdmin panelClass={panel} softClass={soft} inputClass={input} selectClass={select} />
           )}
-
-          {/* ✅ SEDES */}
           {active === "sedes" && (
-            <section className="mx-auto max-w-7xl px-6 md:px-10 py-6">
-              <SedesAdmin
-                panelClass={panel}
-                softClass={soft}
-                inputClass={input}
-              />
-            </section>
+            <SedesAdmin panelClass={panel} softClass={soft} inputClass={input} />
           )}
-
-          {/* ✅ CATEGORÍAS */}
           {active === "categorias" && (
-            <section className="mx-auto max-w-7xl px-6 md:px-10 py-6">
-              <CategoriasAdmin
-                panelClass={panel}
-                softClass={soft}
-                inputClass={input}
-              />
-            </section>
+            <CategoriasAdmin panelClass={panel} softClass={soft} inputClass={input} />
           )}
         </main>
       </div>
@@ -787,70 +696,74 @@ export default function Dashboard() {
   );
 }
 
+function useDialog(
+  open: boolean,
+  onClose: () => void,
+  focusRef: React.RefObject<HTMLElement | null>
+) {
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement as HTMLElement | null;
+    focusRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      previous?.focus?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+}
+
 function Brand() {
   return (
     <div className="flex items-center gap-3">
-      <div className="h-12 w-12 rounded-2xl bg-black/40 border border-white/10 grid place-items-center">
-        <Image src="/img/toluca-logo.png" alt="Toluca" width={34} height={34} />
-      </div>
+      <Image src="/img/toluca-logo.png" alt="" width={40} height={40} className="h-10 w-10 object-contain" />
       <div className="min-w-0">
-        <div className="font-extrabold leading-tight truncate">
+        <div className="font-display text-xl font-bold uppercase leading-none">
           Toluca Altas Montañas
         </div>
-        <div className="text-xs text-white/60">Admin Panel</div>
+        <div className="mt-1 text-xs text-white/70">Panel de administración</div>
       </div>
     </div>
   );
 }
 
+type AdminNavValue = "registros" | "horarios" | "sedes" | "categorias";
+
 function Nav({
   active,
   onChange,
 }: {
-  active: "registros" | "horarios" | "sedes" | "categorias";
-  onChange: (v: "registros" | "horarios" | "sedes" | "categorias") => void;
+  active: AdminNavValue;
+  onChange: (v: AdminNavValue) => void;
 }) {
-  const item =
-    "w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-extrabold transition border";
-
-  const activeItem =
-    "bg-[#D50032] text-white border-[#D50032] shadow-[0_14px_30px_rgba(213,0,50,.18)]";
-
-  const idleItem = "bg-white/0 text-white border-white/0 hover:bg-white/[0.06]";
-
+  const items: { id: AdminNavValue; label: string; icon: React.ReactNode }[] = [
+    { id: "registros", label: "Registros", icon: <Users size={18} strokeWidth={1.75} aria-hidden /> },
+    { id: "horarios", label: "Horarios", icon: <CalendarDays size={18} strokeWidth={1.75} aria-hidden /> },
+    { id: "sedes", label: "Sedes", icon: <MapPin size={18} strokeWidth={1.75} aria-hidden /> },
+    { id: "categorias", label: "Categorías", icon: <Tags size={18} strokeWidth={1.75} aria-hidden /> },
+  ];
   return (
-    <nav className="space-y-2">
-      <button
-        onClick={() => onChange("registros")}
-        className={cn(item, active === "registros" ? activeItem : idleItem)}
-      >
-        <Users size={18} className="text-white/80" />
-        Registros
-      </button>
-
-      <button
-        onClick={() => onChange("horarios")}
-        className={cn(item, active === "horarios" ? activeItem : idleItem)}
-      >
-        <CalendarDays size={18} className="text-white/80" />
-        Horarios
-      </button>
-
-      <button
-        onClick={() => onChange("sedes")}
-        className={cn(item, active === "sedes" ? activeItem : idleItem)}
-      >
-        <MapPin size={18} className="text-white/80" />
-        Sedes
-      </button>
-
-      <button
-        onClick={() => onChange("categorias")}
-        className={cn(item, active === "categorias" ? activeItem : idleItem)}
-      >
-        <Tags size={18} className="text-white/80" />
-        Categorías
-      </button>
+    <nav aria-label="Secciones del panel" className="space-y-1">
+      {items.map((it) => (
+        <button
+          key={it.id}
+          onClick={() => onChange(it.id)}
+          aria-current={active === it.id ? "page" : undefined}
+          className={cn(
+            "flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
+            active === it.id
+              ? "bg-rojo text-white"
+              : "text-white/80 hover:bg-white/10 hover:text-white"
+          )}
+        >
+          {it.icon}
+          {it.label}
+        </button>
+      ))}
     </nav>
   );
 }
@@ -870,55 +783,16 @@ function PagBtn({
     <button
       onClick={onClick}
       disabled={disabled}
+      aria-current={active ? "page" : undefined}
       className={cn(
-        "h-9 px-3 rounded-xl border text-xs font-bold transition",
+        "h-11 min-w-11 rounded-md border px-3 text-sm font-medium transition-colors",
         active
-          ? "bg-[#D50032] border-[#D50032] text-white"
-          : "bg-white/5 border-white/10 text-white/80 hover:bg-white/10",
-        disabled && "opacity-40 cursor-not-allowed"
+          ? "border-rojo bg-rojo text-white"
+          : "border-white/20 text-white/85 hover:bg-white/10",
+        disabled && "cursor-not-allowed opacity-40"
       )}
     >
       {label}
     </button>
-  );
-}
-
-function Kpi({
-  icon,
-  title,
-  value,
-  hint,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  value: number;
-  hint: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-md shadow-[0_18px_50px_rgba(0,0,0,.25)] p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-black/40 border border-white/10 grid place-items-center">
-            {icon}
-          </div>
-          <div>
-            <div className="text-xs font-extrabold tracking-[0.18em] uppercase text-white/60">
-              {title}
-            </div>
-            <div className="mt-1 text-3xl font-extrabold text-white">
-              {value}
-            </div>
-          </div>
-        </div>
-
-        <span className="text-xs px-3 py-1 rounded-full font-bold bg-black/35 border border-white/10 text-white/60">
-          {hint}
-        </span>
-      </div>
-
-      <div className="mt-4 h-1.5 w-full rounded-full overflow-hidden bg-white/10">
-        <div className="h-full w-2/3 bg-[#D50032]" />
-      </div>
-    </div>
   );
 }
