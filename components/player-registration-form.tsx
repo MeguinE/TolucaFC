@@ -221,7 +221,7 @@ export default function PlayerRegistrationForm({
                 <li key={text} className="flex gap-4">
                   <span
                     aria-hidden
-                    className="font-display text-4xl font-bold leading-none text-rojo-texto"
+                    className="w-6 shrink-0 font-display text-4xl font-bold leading-none text-rojo-texto"
                   >
                     {i + 1}
                   </span>
