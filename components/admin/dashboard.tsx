@@ -250,8 +250,8 @@ export default function Dashboard() {
       paginados,
       totalPages,
       safePage,
-      sedesCount: Math.max(0, sedes.length - 1),
-      catsCount: Math.max(0, categorias.length - 1),
+      sedesCount: Array.from(sedesSet).filter((x) => x !== "Sin sede").length,
+      catsCount: Array.from(catsSet).filter((x) => x !== "Sin categoría").length,
     };
   }, [rows, q, sedeSel, catSel, page, PAGE_SIZE]);
 
@@ -367,18 +367,24 @@ export default function Dashboard() {
               ))}
             </dl>
             <div className="flex gap-3 px-5 pb-5">
-              <button onClick={() => copyPhone(detailRow.phone ?? "")} className={cn(btn, "flex-1")}>
-                <Copy size={16} strokeWidth={1.75} aria-hidden />
-                Copiar teléfono
-              </button>
-              <a
-                href={`https://wa.me/52${String(detailRow.phone ?? "").replace(/\D/g, "")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-11 flex-1 items-center justify-center rounded-md bg-rojo px-3 text-sm font-semibold text-white transition-colors hover:bg-rojo-hover"
-              >
-                Abrir WhatsApp
-              </a>
+              {detailRow.phone ? (
+                <>
+                  <button onClick={() => copyPhone(detailRow.phone)} className={cn(btn, "flex-1")}>
+                    <Copy size={16} strokeWidth={1.75} aria-hidden />
+                    Copiar teléfono
+                  </button>
+                  <a
+                    href={`https://wa.me/52${detailRow.phone.replace(/\D/g, "")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-11 flex-1 items-center justify-center rounded-md bg-rojo px-3 text-sm font-semibold text-white transition-colors hover:bg-rojo-hover"
+                  >
+                    Abrir WhatsApp
+                  </a>
+                </>
+              ) : (
+                <p className="text-sm text-white/70">Este registro no tiene teléfono.</p>
+              )}
             </div>
           </div>
         </div>
@@ -574,11 +580,11 @@ export default function Dashboard() {
                                 Registrado el {formatFecha(r.created_at)}
                               </div>
                             </td>
-                            <td className="block py-1 tabular-nums md:table-cell md:px-4 md:py-3">
+                            <td className="block whitespace-nowrap py-1 tabular-nums md:table-cell md:px-4 md:py-3">
                               <span className="text-white/70 md:hidden">Edad: </span>
                               {age == null ? "—" : `${age} años`}
                             </td>
-                            <td className="block py-1 tabular-nums md:table-cell md:px-4 md:py-3">
+                            <td className="block whitespace-nowrap py-1 tabular-nums md:table-cell md:px-4 md:py-3">
                               <span className="text-white/70 md:hidden">Teléfono: </span>
                               {r.phone ?? "—"}
                             </td>
@@ -594,7 +600,8 @@ export default function Dashboard() {
                               <div className="flex gap-2 md:justify-end">
                                 <button
                                   onClick={() => copyPhone(r.phone ?? "")}
-                                  className="grid h-11 w-11 place-items-center rounded-md border border-white/20 transition-colors hover:bg-white/10"
+                                  disabled={!r.phone}
+                                  className="grid h-11 w-11 place-items-center rounded-md border border-white/20 transition-colors hover:bg-white/10 disabled:opacity-40"
                                   aria-label={`Copiar teléfono de ${r.full_name}`}
                                   title="Copiar teléfono"
                                 >

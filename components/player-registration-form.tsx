@@ -255,6 +255,13 @@ export default function PlayerRegistrationForm({
                     Reintentar
                   </button>
                 </div>
+              ) : venues.length === 0 || cats.length === 0 ? (
+                <div className="py-6" role="status">
+                  <p className="font-semibold">El registro no está disponible por ahora.</p>
+                  <p className="mt-1 text-muted-foreground">
+                    Escríbenos por WhatsApp y te ayudamos a registrar al jugador.
+                  </p>
+                </div>
               ) : done ? (
                 <div className="py-4">
                   <div className="grid h-12 w-12 place-items-center rounded-full bg-[#1E7A46] text-white">

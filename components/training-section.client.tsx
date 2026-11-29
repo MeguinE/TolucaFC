@@ -55,7 +55,7 @@ const categoryBg: Record<string, string> = {
   Juvenil: "/img/categories/juvenil.jpg",
 };
 
-const fallbackBg = "/img/categories/training.jpg";
+
 
 // Orden “bonito” de sedes (opcional)
 const venueOrder = ["Río Blanco", "Jalapilla"];
@@ -139,6 +139,13 @@ export default async function TrainingSection({
           </p>
         </div>
 
+        {c.length === 0 ? (
+          <p className="mt-12 max-w-prose text-white/75">
+            Estamos preparando los horarios. Escríbenos por WhatsApp y te
+            decimos cuándo entrena cada categoría.
+          </p>
+        ) : null}
+
         <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {c.map((cat) => {
             const rows = schedulesByCategory.get(cat.id) ?? [];
@@ -161,7 +168,7 @@ export default async function TrainingSection({
                 );
             }
 
-            const bg = categoryBg[cat.name] ?? fallbackBg;
+            const bg = categoryBg[cat.name];
             const years =
               cat.year_from === cat.year_to
                 ? `${cat.year_from}`
@@ -175,17 +182,21 @@ export default async function TrainingSection({
                 key={cat.id}
                 className="flex flex-col overflow-hidden rounded-[10px] border border-white/10 bg-ink-2"
               >
-                <div className="relative h-36 w-full">
-                  <Image
-                    src={bg}
-                    alt=""
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-ink-2 via-ink/40 to-ink/10" />
-                  <div className="absolute inset-x-0 bottom-0 p-5">
-                    <h3 className="font-display text-3xl font-bold uppercase leading-none">
+                <div className="relative flex min-h-36 w-full items-end border-b border-white/10">
+                  {bg ? (
+                    <>
+                      <Image
+                        src={bg}
+                        alt=""
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-ink-2 via-ink/50 to-ink/10" />
+                    </>
+                  ) : null}
+                  <div className="relative w-full p-5 pt-16">
+                    <h3 className="break-words font-display text-3xl font-bold uppercase leading-none">
                       {cat.name}
                     </h3>
                     <p className="mt-1 text-sm text-white/80">Nacidos {years}</p>
