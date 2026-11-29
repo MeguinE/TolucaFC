@@ -78,6 +78,10 @@ function formatNacimiento(birthDate: string) {
   }).format(new Date(Date.UTC(b.y, b.m - 1, b.d)));
 }
 
+function plural(n: number, one: string, many: string) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
 function normalize(v: unknown, fallback: string) {
   return v == null || v === "" ? fallback : String(v);
 }
@@ -468,9 +472,13 @@ export default function Dashboard() {
                   "Cargando registros…"
                 ) : (
                   <>
-                    <b className="font-semibold text-white">{data.total}</b> registros,{" "}
+                    <b className="font-semibold text-white">
+                      {plural(data.total, "registro", "registros")}
+                    </b>
+                    ,{" "}
                     <b className="font-semibold text-white">{data.last30}</b> en los últimos 30 días,{" "}
-                    {data.sedesCount} sedes, {data.catsCount} categorías.
+                    {plural(data.sedesCount, "sede", "sedes")},{" "}
+                    {plural(data.catsCount, "categoría", "categorías")}.
                   </>
                 )}
               </p>
@@ -535,7 +543,7 @@ export default function Dashboard() {
               <div className={cn(panel, "overflow-hidden")}>
                 <table className="w-full text-left text-sm">
                   <caption className="border-b border-white/10 px-4 py-3 text-left text-sm text-white/75">
-                    {loading ? "Cargando…" : `${data.filtrados.length} registros`}
+                    {loading ? "Cargando…" : plural(data.filtrados.length, "registro", "registros")}
                   </caption>
                   <thead className="hidden border-b border-white/10 text-white/75 md:table-header-group">
                     <tr>
