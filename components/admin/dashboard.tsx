@@ -273,8 +273,9 @@ export default function Dashboard() {
     }
   };
 
-  const panel = "rounded-[10px] border border-white/10 bg-ink-2";
-  const soft = "rounded-[10px] border border-white/10 bg-ink-2";
+  const panel =
+    "rounded-2xl border border-white/10 bg-white/[0.04] shadow-[0_20px_50px_rgba(0,0,0,0.25)] backdrop-blur-sm";
+  const soft = "rounded-2xl border border-white/10 bg-white/[0.04]";
   const fieldBase =
     "h-11 w-full rounded-md border border-white/20 bg-ink px-3 text-sm text-white placeholder:text-white/60 " +
     "focus-visible:border-rojo-claro focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-rojo-claro";
@@ -320,7 +321,8 @@ export default function Dashboard() {
   );
 
   return (
-    <div className="min-h-screen bg-ink text-white lg:flex">
+    <div className="relative min-h-screen overflow-x-clip bg-ink text-white lg:flex">
+      <div aria-hidden className="pointer-events-none fixed -right-40 -top-40 h-[34rem] w-[34rem] rounded-full bg-rojo/20 blur-[140px]" />
       {/* Detalle del jugador */}
       {detailRow && (
         <div
@@ -420,12 +422,13 @@ export default function Dashboard() {
       )}
 
       {/* Barra lateral de escritorio */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-white/10 bg-ink-2 lg:flex">
+      <aside className="sticky top-0 z-10 hidden h-screen w-64 shrink-0 flex-col border-r border-white/10 bg-ink-2/90 backdrop-blur-md lg:flex">
+        <div className="h-1 w-full bg-rojo" aria-hidden />
         {sidebar}
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 border-b border-white/10 bg-ink">
+        <header className="sticky top-0 z-30 border-b border-white/10 bg-ink/80 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
             <button
               className="grid h-11 w-11 place-items-center rounded-md border border-white/20 transition-colors hover:bg-white/10 lg:hidden"
@@ -467,21 +470,32 @@ export default function Dashboard() {
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
           {active === "registros" && (
             <div className="space-y-5">
-              <p className="text-sm text-white/75" aria-live="polite">
-                {loading ? (
-                  "Cargando registros…"
-                ) : (
-                  <>
-                    <b className="font-semibold text-white">
-                      {plural(data.total, "registro", "registros")}
-                    </b>
-                    ,{" "}
-                    <b className="font-semibold text-white">{data.last30}</b> en los últimos 30 días,{" "}
-                    {plural(data.sedesCount, "sede", "sedes")},{" "}
-                    {plural(data.catsCount, "categoría", "categorías")}.
-                  </>
-                )}
-              </p>
+              <div
+                className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+                aria-live="polite"
+                aria-busy={loading}
+              >
+                {[
+                  { icon: <Users size={18} strokeWidth={1.75} aria-hidden />, n: data.total, one: "registro", many: "registros" },
+                  { icon: <CalendarDays size={18} strokeWidth={1.75} aria-hidden />, n: data.last30, one: "nuevo en 30 días", many: "nuevos en 30 días" },
+                  { icon: <MapPin size={18} strokeWidth={1.75} aria-hidden />, n: data.sedesCount, one: "sede", many: "sedes" },
+                  { icon: <Tags size={18} strokeWidth={1.75} aria-hidden />, n: data.catsCount, one: "categoría", many: "categorías" },
+                ].map((t) => (
+                  <div key={t.many} className={cn(panel, "flex items-center gap-3 p-4")}>
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-rojo/20 text-rojo-claro">
+                      {t.icon}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="font-display text-3xl font-bold leading-none tabular-nums">
+                        {loading ? "–" : t.n}
+                      </div>
+                      <div className="mt-1 text-sm text-white/75">
+                        {t.n === 1 ? t.one : t.many}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
 
               {error ? (
                 <div
@@ -583,9 +597,19 @@ export default function Dashboard() {
                             className="block px-4 py-3 transition-colors hover:bg-white/[0.04] md:table-row md:px-0 md:py-0"
                           >
                             <td className="block min-w-0 max-w-full py-1 md:table-cell md:max-w-xs md:px-4 md:py-3">
-                              <div className="break-words font-semibold">{r.full_name}</div>
-                              <div className="text-xs text-white/70">
-                                Registrado el {formatFecha(r.created_at)}
+                              <div className="flex items-start gap-3">
+                                <span
+                                  aria-hidden
+                                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-rojo/25 font-display text-lg font-bold uppercase"
+                                >
+                                  {Array.from(String(r.full_name ?? "?").trim())[0] ?? "?"}
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="break-words font-semibold">{r.full_name}</div>
+                                  <div className="text-xs text-white/70">
+                                    Registrado el {formatFecha(r.created_at)}
+                                  </div>
+                                </div>
                               </div>
                             </td>
                             <td className="block whitespace-nowrap py-1 tabular-nums md:table-cell md:px-4 md:py-3">
@@ -598,7 +622,7 @@ export default function Dashboard() {
                             </td>
                             <td className="block py-1 md:table-cell md:px-4 md:py-3">
                               <span className="text-white/70 md:hidden">Categoría: </span>
-                              <span className="break-words font-medium">{cat}</span>
+                              <span className="inline-block break-words rounded-full bg-rojo/20 px-2.5 py-0.5 text-sm font-medium text-white">{cat}</span>
                             </td>
                             <td className="block py-1 md:table-cell md:px-4 md:py-3">
                               <span className="text-white/70 md:hidden">Sede: </span>
@@ -730,7 +754,7 @@ function Nav({
           onClick={() => onChange(it.id)}
           aria-current={active === it.id ? "page" : undefined}
           className={cn(
-            "flex h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors",
+            "flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
             active === it.id
               ? "bg-rojo text-white"
               : "text-white/80 hover:bg-white/10 hover:text-white"
