@@ -40,11 +40,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html lang="es" className="dark" suppressHydrationWarning>
       <body className={`${geistSans.className} ${display.variable} antialiased`}>
+        <noscript>
+          <style>{".reveal{opacity:1!important;transform:none!important}.rise-in{animation:none!important}"}</style>
+        </noscript>
         <ThemeProvider
           attribute="class"
-          defaultTheme="light"
+          defaultTheme="dark"
+          forcedTheme="dark"
           enableSystem={false}
           disableTransitionOnChange
         >
