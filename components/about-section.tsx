@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import Reveal from "@/components/reveal";
 
 const about = {
   headline: "Formación, identidad y mentalidad ganadora",
@@ -19,69 +20,73 @@ const about = {
       text: "Nacimos con el objetivo de brindar a niños y jóvenes un espacio serio de formación deportiva. Creemos en el esfuerzo diario y en la pasión que se construye con trabajo.",
     },
   ],
-  values: [
-    "Disciplina",
-    "Respeto",
-    "Trabajo en equipo",
-    "Compromiso",
-    "Humildad",
-    "Identidad",
-  ],
 };
 
 export default function AboutSection({ className }: { className?: string }) {
   return (
-    <section id="about" className={cn("w-full bg-paper text-foreground", className)}>
-      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:px-10 md:py-28">
-        <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
-          <div className="lg:col-span-5">
-            <h2 className="font-display text-[clamp(2.5rem,6vw,4.5rem)] font-bold uppercase leading-[0.95] text-balance">
-              {about.headline}
-            </h2>
-            <p className="mt-6 max-w-prose text-base leading-relaxed text-muted-foreground sm:text-lg">
-              {about.description}
-            </p>
-            <div className="relative mt-10 aspect-[4/3] w-full overflow-hidden rounded-[10px]">
-              <Image
-                src="/img/toluca-stadium.jpg"
-                alt="Tribunas rojas y cancha del estadio del Club Toluca"
-                fill
-                sizes="(max-width: 1024px) 100vw, 40vw"
-                className="object-cover"
-              />
-            </div>
-          </div>
+    <section
+      id="about"
+      className={cn("grain relative isolate w-full overflow-hidden text-white", className)}
+    >
+      <div className="absolute inset-0 -z-20 bg-[linear-gradient(160deg,#8F0020_0%,#D50032_48%,#5E0016_100%)]" />
+      <div className="absolute -right-32 -top-32 -z-10 h-[30rem] w-[30rem] rounded-full bg-white/10 blur-[110px]" />
 
-          <dl className="divide-y divide-border border-y border-border lg:col-span-7 lg:self-start">
-            {about.items.map((item) => (
+      {/* Palabra gigante de fondo */}
+      <p
+        aria-hidden
+        className="text-outline-soft pointer-events-none absolute -bottom-10 left-1/2 -z-10 -translate-x-1/2 select-none whitespace-nowrap font-display text-[clamp(8rem,28vw,24rem)] font-extrabold uppercase leading-none"
+      >
+        Toluca
+      </p>
+
+      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:px-10 md:py-32">
+        <div className="grid items-center gap-14 lg:grid-cols-12 lg:gap-16">
+          <Reveal className="lg:col-span-5">
+            <div className="relative mx-auto max-w-sm lg:max-w-none">
               <div
-                key={item.title}
-                className="grid gap-2 py-7 sm:grid-cols-[10rem_1fr] sm:gap-8"
-              >
-                <dt className="font-display text-2xl font-bold uppercase text-rojo-texto">
-                  {item.title}
-                </dt>
-                <dd className="max-w-prose leading-relaxed">{item.text}</dd>
+                aria-hidden
+                className="absolute -bottom-4 -left-4 h-full w-full rounded-[14px] border-2 border-white/40"
+              />
+              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[14px] bg-ink shadow-[0_30px_60px_rgba(0,0,0,0.45)]">
+                <Image
+                  src="/img/Alexis-vega.jpg"
+                  alt="Jugador de Toluca con cuernos de diablo rojo celebrando en la noche"
+                  fill
+                  sizes="(max-width: 1024px) 80vw, 40vw"
+                  className="object-cover"
+                />
+                <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink/70 to-transparent" />
               </div>
-            ))}
-          </dl>
-        </div>
-      </div>
+            </div>
+          </Reveal>
 
-      {/* Valores */}
-      <div className="bg-rojo text-white">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 md:px-10 md:py-12">
-          <h3 className="sr-only">Valores</h3>
-          <ul className="flex flex-wrap items-center gap-x-8 gap-y-3 md:justify-between">
-            {about.values.map((v) => (
-              <li
-                key={v}
-                className="font-display text-2xl font-bold uppercase tracking-wide sm:text-3xl"
-              >
-                {v}
-              </li>
-            ))}
-          </ul>
+          <div className="lg:col-span-7">
+            <Reveal>
+              <h2 className="font-display text-[clamp(2.75rem,7vw,5.5rem)] font-extrabold uppercase leading-[0.92] text-balance">
+                {about.headline}
+              </h2>
+              <p className="mt-6 max-w-prose text-base leading-relaxed text-white/90 sm:text-lg">
+                {about.description}
+              </p>
+            </Reveal>
+
+            <dl className="mt-10 divide-y divide-white/25 border-y border-white/25">
+              {about.items.map((item, i) => (
+                <Reveal
+                  key={item.title}
+                  delay={i * 90}
+                  className="grid gap-2 py-6 sm:grid-cols-[10rem_1fr] sm:gap-8"
+                >
+                  <dt className="font-display text-3xl font-bold uppercase leading-none">
+                    {item.title}
+                  </dt>
+                  <dd className="max-w-prose leading-relaxed text-white/90">
+                    {item.text}
+                  </dd>
+                </Reveal>
+              ))}
+            </dl>
+          </div>
         </div>
       </div>
     </section>
