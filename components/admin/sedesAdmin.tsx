@@ -24,6 +24,15 @@ export default function SedesAdmin({
   const [venues, setVenues] = useState<Venue[]>([]);
 
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   const [editing, setEditing] = useState<Venue | null>(null);
 
   const [form, setForm] = useState({ name: "", place: "" });
@@ -101,7 +110,7 @@ export default function SedesAdmin({
 
   const remove = async (v: Venue) => {
     const ok = confirm(
-      "¿Eliminar esta sede? Si hay horarios ligados, se borrarán (on delete cascade)."
+      "¿Eliminar esta sede? Si hay horarios ligados, se borrarán ."
     );
     if (!ok) return;
     setBusy(true);
@@ -114,17 +123,13 @@ export default function SedesAdmin({
 
   return (
     <div className="space-y-5">
-      <div className={cn(panelClass, "p-6 sm:p-7 relative overflow-hidden")}>
-        <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(700px_220px_at_20%_0%,rgba(213,0,50,.22),transparent_55%)]" />
+      <div role="dialog" aria-modal="true" className={cn(panelClass, "p-5")}>
         <div className="relative flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#D50032]/30 bg-[#D50032]/15 px-4 py-1 text-[11px] font-extrabold tracking-widest">
-              ADMIN
-            </div>
-            <h1 className="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight">
-              Sedes <span className="text-[#FF2A4D]">del club</span>
-            </h1>
-            <p className="mt-2 text-sm text-white/65">
+            <h2 className="font-display text-2xl font-bold uppercase leading-none">
+              Sedes del club
+            </h2>
+            <p className="mt-2 text-sm text-white/75">
               Agrega o edita sedes. (Borrar es opcional)
             </p>
           </div>
@@ -132,16 +137,16 @@ export default function SedesAdmin({
           <div className="flex gap-2">
             <button
               onClick={load}
-              className="h-11 px-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition flex items-center gap-2 text-sm font-extrabold"
+              className="h-11 px-4 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors flex items-center gap-2 text-sm font-semibold"
               disabled={loading || busy}
             >
-              <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+              <RefreshCw size={16} className={loading ? "animate-spin motion-reduce:animate-none" : ""} />
               Refrescar
             </button>
 
             <button
               onClick={openCreate}
-              className="h-11 px-4 rounded-xl bg-[#D50032] hover:bg-[#B8002A] transition flex items-center gap-2 text-sm font-extrabold shadow-[0_14px_30px_rgba(213,0,50,.18)]"
+              className="h-11 px-4 rounded-md bg-rojo hover:bg-rojo-hover transition-colors flex items-center gap-2 text-sm font-semibold "
               disabled={loading || busy}
             >
               <Plus size={16} />
@@ -152,31 +157,31 @@ export default function SedesAdmin({
       </div>
 
       {error ? (
-        <div className="rounded-xl border border-[#D50032]/25 bg-[#D50032]/10 p-4 text-sm text-[#FFD1DA]">
-          <b className="mr-2">⚠</b>
+        <div className="rounded-md border border-destructive/50 bg-destructive/15 p-4 text-sm text-white">
+          
           {error}
         </div>
       ) : null}
 
       <div className={cn(softClass, "p-4 sm:p-5")}>
         {loading ? (
-          <div className="text-white/60">Cargando…</div>
+          <div className="text-white/70">Cargando…</div>
         ) : venues.length === 0 ? (
-          <div className="text-white/60">No hay sedes registradas.</div>
+          <div className="text-white/70">No hay sedes registradas.</div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {venues.map((v) => (
               <div
                 key={v.id}
-                className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 flex flex-col gap-2"
+                className="rounded-[10px] border border-white/10 bg-white/[0.03] p-4 flex flex-col gap-2"
               >
-                <div className="font-extrabold text-white">{v.name}</div>
-                <div className="text-sm text-white/60">{v.place ?? "—"}</div>
+                <div className="font-semibold text-white">{v.name}</div>
+                <div className="text-sm text-white/70">{v.place ?? "—"}</div>
 
                 <div className="flex gap-2 pt-2">
                   <button
                     onClick={() => openEdit(v)}
-                    className="h-10 px-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition font-extrabold flex items-center gap-2"
+                    className="h-11 px-3 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors font-semibold flex items-center gap-2"
                     disabled={busy}
                   >
                     <Pencil size={16} />
@@ -184,7 +189,7 @@ export default function SedesAdmin({
                   </button>
                   <button
                     onClick={() => remove(v)}
-                    className="h-10 px-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition font-extrabold flex items-center gap-2"
+                    className="h-11 px-3 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors font-semibold flex items-center gap-2"
                     disabled={busy}
                   >
                     <Trash2 size={16} />
@@ -207,12 +212,12 @@ export default function SedesAdmin({
           <div className="absolute left-1/2 top-1/2 w-[92vw] max-w-xl -translate-x-1/2 -translate-y-1/2">
             <div className={cn(panelClass, "p-5")}>
               <div className="flex items-center justify-between gap-3">
-                <div className="font-extrabold text-lg">
+                <div className="font-semibold text-lg">
                   {editing ? "Editar sede" : "Nueva sede"}
                 </div>
                 <button
                   onClick={() => setOpen(false)}
-                  className="h-10 px-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition font-extrabold"
+                  className="h-11 px-3 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors font-semibold"
                 >
                   Cerrar
                 </button>
@@ -220,10 +225,10 @@ export default function SedesAdmin({
 
               <div className="mt-4 space-y-3">
                 <div>
-                  <div className="text-xs text-white/60 font-extrabold uppercase tracking-[0.18em]">
+                  <div className="text-sm text-white/70 font-semibold">
                     Nombre
                   </div>
-                  <input
+                  <input aria-label="Nombre"
                     value={form.name}
                     onChange={(e) =>
                       setForm((p) => ({ ...p, name: e.target.value }))
@@ -234,10 +239,10 @@ export default function SedesAdmin({
                 </div>
 
                 <div>
-                  <div className="text-xs text-white/60 font-extrabold uppercase tracking-[0.18em]">
+                  <div className="text-sm text-white/70 font-semibold">
                     Ubicación (place)
                   </div>
-                  <input
+                  <input aria-label="Ubicación (place)"
                     value={form.place}
                     onChange={(e) =>
                       setForm((p) => ({ ...p, place: e.target.value }))
@@ -251,13 +256,13 @@ export default function SedesAdmin({
                   <button
                     onClick={save}
                     disabled={busy}
-                    className="flex-1 h-11 rounded-xl bg-[#D50032] hover:bg-[#B8002A] transition font-extrabold shadow-[0_14px_30px_rgba(213,0,50,.18)]"
+                    className="flex-1 h-11 rounded-md bg-rojo hover:bg-rojo-hover transition-colors font-semibold "
                   >
                     {busy ? "Guardando…" : "Guardar"}
                   </button>
                   <button
                     onClick={() => setOpen(false)}
-                    className="h-11 px-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition font-extrabold"
+                    className="h-11 px-4 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors font-semibold"
                   >
                     Cancelar
                   </button>

@@ -30,6 +30,15 @@ export default function CategoriasAdmin({
   const [cats, setCats] = useState<Category[]>([]);
 
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   const [editing, setEditing] = useState<Category | null>(null);
 
   const [form, setForm] = useState({
@@ -134,17 +143,13 @@ export default function CategoriasAdmin({
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className={cn(panelClass, "p-6 sm:p-7 relative overflow-hidden")}>
-        <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(700px_220px_at_20%_0%,rgba(213,0,50,.22),transparent_55%)]" />
+      <div className={cn(panelClass, "p-5")}>
         <div className="relative flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#D50032]/30 bg-[#D50032]/15 px-4 py-1 text-[11px] font-extrabold tracking-widest">
-              ADMIN
-            </div>
-            <h1 className="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight">
-              Categorías <span className="text-[#FF2A4D]">del club</span>
-            </h1>
-            <p className="mt-2 text-sm text-white/65">
+            <h2 className="font-display text-2xl font-bold uppercase leading-none">
+              Categorías del club
+            </h2>
+            <p className="mt-2 text-sm text-white/75">
               Gestiona las categorías por rango de año de nacimiento.
             </p>
           </div>
@@ -152,15 +157,15 @@ export default function CategoriasAdmin({
           <div className="flex gap-2">
             <button
               onClick={load}
-              className="h-11 px-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition flex items-center gap-2 text-sm font-extrabold"
+              className="h-11 px-4 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors flex items-center gap-2 text-sm font-semibold"
               disabled={loading || busy}
             >
-              <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+              <RefreshCw size={16} className={loading ? "animate-spin motion-reduce:animate-none" : ""} />
               Refrescar
             </button>
             <button
               onClick={openCreate}
-              className="h-11 px-4 rounded-xl bg-[#D50032] hover:bg-[#B8002A] transition flex items-center gap-2 text-sm font-extrabold shadow-[0_14px_30px_rgba(213,0,50,.18)]"
+              className="h-11 px-4 rounded-md bg-rojo hover:bg-rojo-hover transition-colors flex items-center gap-2 text-sm font-semibold "
               disabled={loading || busy}
             >
               <Plus size={16} />
@@ -171,25 +176,25 @@ export default function CategoriasAdmin({
       </div>
 
       {error && (
-        <div className="rounded-xl border border-[#D50032]/25 bg-[#D50032]/10 p-4 text-sm text-[#FFD1DA]">
-          <b className="mr-2">⚠</b>{error}
+        <div className="rounded-md border border-destructive/50 bg-destructive/15 p-4 text-sm text-white">
+          {error}
         </div>
       )}
 
       {/* Lista */}
       <div className={cn(panelClass, "overflow-hidden")}>
         <div className="px-4 sm:px-6 py-4 flex items-center gap-3 border-b border-white/10">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#D50032]" />
-          <h2 className="font-extrabold">Listado</h2>
-          <span className="text-xs text-white/60">({loading ? "…" : cats.length})</span>
-          <ArrowUpDown size={14} className="text-white/40 ml-auto" />
-          <span className="text-xs text-white/40">ordenado por sort_order</span>
+          
+          <h2 className="font-semibold">Listado</h2>
+          <span className="text-sm text-white/70">({loading ? "…" : cats.length})</span>
+          <ArrowUpDown size={14} className="text-white/70 ml-auto" />
+          <span className="text-sm text-white/70">ordenado por sort_order</span>
         </div>
 
         {loading ? (
-          <div className="px-4 sm:px-6 py-10 text-white/60">Cargando…</div>
+          <div className="px-4 sm:px-6 py-10 text-white/70">Cargando…</div>
         ) : cats.length === 0 ? (
-          <div className="px-4 sm:px-6 py-10 text-white/60">
+          <div className="px-4 sm:px-6 py-10 text-white/70">
             No hay categorías registradas. Crea la primera.
           </div>
         ) : (
@@ -201,15 +206,15 @@ export default function CategoriasAdmin({
               >
                 <div className="flex items-center gap-4 min-w-0">
                   {/* Sort order badge */}
-                  <div className="h-10 w-10 rounded-xl bg-black/40 border border-white/10 grid place-items-center text-xs font-extrabold text-white/60 shrink-0">
+                  <div className="h-11 w-11 rounded-md bg-black/40 border border-white/10 grid place-items-center text-xs font-semibold text-white/70 shrink-0">
                     {c.sort_order ?? "—"}
                   </div>
 
                   <div className="min-w-0">
-                    <div className="font-extrabold text-white truncate">{c.name}</div>
-                    <div className="text-sm text-white/60">
+                    <div className="font-semibold text-white truncate">{c.name}</div>
+                    <div className="text-sm text-white/70">
                       Año de nacimiento:{" "}
-                      <span className="font-semibold text-[#FF2A4D]">{yearRange(c)}</span>
+                      <span className="font-semibold text-rojo-claro">{yearRange(c)}</span>
                     </div>
                   </div>
                 </div>
@@ -217,7 +222,7 @@ export default function CategoriasAdmin({
                 <div className="flex gap-2 shrink-0">
                   <button
                     onClick={() => openEdit(c)}
-                    className="h-10 px-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition font-extrabold flex items-center gap-2 text-sm"
+                    className="h-11 px-3 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors font-semibold flex items-center gap-2 text-sm"
                     disabled={busy}
                   >
                     <Pencil size={15} />
@@ -225,7 +230,7 @@ export default function CategoriasAdmin({
                   </button>
                   <button
                     onClick={() => remove(c)}
-                    className="h-10 px-3 rounded-xl border border-[#D50032]/20 bg-[#D50032]/10 hover:bg-[#D50032]/20 transition font-extrabold flex items-center gap-2 text-sm text-[#FF6B6B]"
+                    className="h-11 px-3 rounded-md border border-destructive/50 hover:bg-destructive/15 transition-colors font-semibold flex items-center gap-2 text-sm text-rojo-claro"
                     disabled={busy}
                   >
                     <Trash2 size={15} />
@@ -239,7 +244,7 @@ export default function CategoriasAdmin({
       </div>
 
       {/* Nota informativa */}
-      <div className={cn(softClass, "p-4 text-sm text-white/60")}>
+      <div className={cn(softClass, "p-4 text-sm text-white/70")}>
         <b className="text-white/80">sort_order</b> controla el orden en que aparecen las categorías en la landing. Valores menores aparecen primero.
       </div>
 
@@ -247,14 +252,14 @@ export default function CategoriasAdmin({
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/70" onClick={() => setOpen(false)} />
-          <div className={cn(panelClass, "relative w-full max-w-lg p-5 sm:p-6")}>
+          <div role="dialog" aria-modal="true" className={cn(panelClass, "relative w-full max-w-lg p-5 sm:p-6")}>
             <div className="flex items-center justify-between gap-3 mb-5">
-              <div className="font-extrabold text-lg">
+              <div className="font-semibold text-lg">
                 {editing ? `Editar: ${editing.name}` : "Nueva categoría"}
               </div>
               <button
                 onClick={() => setOpen(false)}
-                className="h-10 px-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition font-extrabold text-sm"
+                className="h-11 px-3 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors font-semibold text-sm"
               >
                 Cerrar
               </button>
@@ -262,10 +267,10 @@ export default function CategoriasAdmin({
 
             <div className="space-y-4">
               <div>
-                <div className="text-xs text-white/60 font-extrabold uppercase tracking-[0.18em] mb-2">
+                <div className="text-sm text-white/70 font-semibold mb-2">
                   Nombre de la categoría
                 </div>
-                <input
+                <input aria-label="Nombre de la categoría"
                   value={form.name}
                   onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
                   className={inputClass}
@@ -275,10 +280,10 @@ export default function CategoriasAdmin({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <div className="text-xs text-white/60 font-extrabold uppercase tracking-[0.18em] mb-2">
+                  <div className="text-sm text-white/70 font-semibold mb-2">
                     Año de nacimiento (desde)
                   </div>
-                  <input
+                  <input aria-label="Año de nacimiento (desde)"
                     type="number"
                     value={form.year_from}
                     onChange={(e) => setForm((p) => ({ ...p, year_from: Number(e.target.value) }))}
@@ -289,10 +294,10 @@ export default function CategoriasAdmin({
                   />
                 </div>
                 <div>
-                  <div className="text-xs text-white/60 font-extrabold uppercase tracking-[0.18em] mb-2">
+                  <div className="text-sm text-white/70 font-semibold mb-2">
                     Año de nacimiento (hasta)
                   </div>
-                  <input
+                  <input aria-label="Año de nacimiento (hasta)"
                     type="number"
                     value={form.year_to}
                     onChange={(e) => setForm((p) => ({ ...p, year_to: Number(e.target.value) }))}
@@ -305,10 +310,10 @@ export default function CategoriasAdmin({
               </div>
 
               <div>
-                <div className="text-xs text-white/60 font-extrabold uppercase tracking-[0.18em] mb-2">
+                <div className="text-sm text-white/70 font-semibold mb-2">
                   Orden de aparición (sort_order)
                 </div>
-                <input
+                <input aria-label="Orden de aparición (sort_order)"
                   type="number"
                   value={form.sort_order}
                   onChange={(e) => setForm((p) => ({ ...p, sort_order: e.target.value }))}
@@ -320,12 +325,12 @@ export default function CategoriasAdmin({
 
               {/* Preview */}
               {form.name && (
-                <div className="rounded-xl border border-white/10 bg-black/25 p-3">
-                  <div className="text-xs text-white/50 font-extrabold uppercase tracking-widest mb-1">
+                <div className="rounded-md border border-white/10 bg-black/25 p-3">
+                  <div className="text-sm text-white/70 font-semibold mb-1">
                     Vista previa
                   </div>
-                  <div className="font-extrabold text-white">{form.name}</div>
-                  <div className="text-sm text-white/60 mt-0.5">
+                  <div className="font-semibold text-white">{form.name}</div>
+                  <div className="text-sm text-white/70 mt-0.5">
                     Nacidos en {form.year_from}
                     {form.year_to !== form.year_from ? ` – ${form.year_to}` : ""}
                   </div>
@@ -333,8 +338,8 @@ export default function CategoriasAdmin({
               )}
 
               {error && (
-                <div className="rounded-xl border border-[#D50032]/25 bg-[#D50032]/10 p-3 text-sm text-[#FFD1DA]">
-                  <b className="mr-2">⚠</b>{error}
+                <div className="rounded-md border border-destructive/50 bg-destructive/15 p-3 text-sm text-white">
+                  {error}
                 </div>
               )}
 
@@ -342,13 +347,13 @@ export default function CategoriasAdmin({
                 <button
                   onClick={save}
                   disabled={busy}
-                  className="flex-1 h-11 rounded-xl bg-[#D50032] hover:bg-[#B8002A] transition font-extrabold shadow-[0_14px_30px_rgba(213,0,50,.18)] disabled:opacity-60"
+                  className="flex-1 h-11 rounded-md bg-rojo hover:bg-rojo-hover transition-colors font-semibold  disabled:opacity-60"
                 >
                   {busy ? "Guardando…" : editing ? "Guardar cambios" : "Crear categoría"}
                 </button>
                 <button
                   onClick={() => setOpen(false)}
-                  className="h-11 px-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition font-extrabold"
+                  className="h-11 px-4 rounded-md border border-white/10 bg-white/5 hover:bg-white/10 transition-colors font-semibold"
                 >
                   Cancelar
                 </button>
