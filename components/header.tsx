@@ -111,7 +111,7 @@ export default function Header() {
               href="#registro"
               className="sweep relative ml-3 inline-flex h-10 items-center overflow-hidden rounded-md bg-rojo px-5 text-sm font-semibold text-white transition-colors hover:bg-rojo-hover"
             >
-              Solicitar prueba
+              Registrar jugador
             </Link>
           </nav>
 

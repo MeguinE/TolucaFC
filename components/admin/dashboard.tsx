@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,7 @@ import {
   Download,
   LogOut,
   Search,
+  Plus,
   Copy,
   Eye,
   Menu,
@@ -444,6 +446,14 @@ export default function Dashboard() {
 
             {active === "registros" && (
               <div className="ml-auto flex items-center gap-2">
+                <Link
+                  href="/#registro"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-rojo px-3 text-sm font-semibold text-white transition-colors hover:bg-rojo-hover sm:px-4"
+                  aria-label="Registrar jugador"
+                >
+                  <Plus size={16} strokeWidth={2} aria-hidden />
+                  <span className="hidden sm:inline">Registrar jugador</span>
+                </Link>
                 <button onClick={load} disabled={loading} className={btn} aria-label="Refrescar registros">
                   <RefreshCw
                     size={16}

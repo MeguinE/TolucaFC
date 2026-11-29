@@ -220,9 +220,9 @@ export default function PlayerRegistrationForm({
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
           <Reveal className="lg:col-span-5">
             <h2 className="font-display text-[clamp(2.75rem,7vw,5.5rem)] font-extrabold uppercase leading-[0.92]">
-              Solicita la prueba
+              Registro
               <br />
-              <span className="text-outline">de tu jugador</span>
+              <span className="text-outline">del jugador</span>
             </h2>
             <p className="mt-6 max-w-prose text-base text-white/80 sm:text-lg">
               Con la fecha de nacimiento sabemos en qué
@@ -463,7 +463,7 @@ export default function PlayerRegistrationForm({
                         Enviando…
                       </>
                     ) : (
-                      "Solicitar prueba"
+                      "Registrar jugador"
                     )}
                   </button>
                 </form>
