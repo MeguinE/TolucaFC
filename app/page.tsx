@@ -2,6 +2,7 @@ import Hero from "@/components/hero";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import TrainingSection from "@/components/training-section.client";
+import ValuesMarquee from "@/components/values-marquee";
 import AboutSection from "@/components/about-section";
 import PlayerRegistrationForm from "@/components/player-registration-form";
 import WhatsAppButton from "@/components/whatsapp-button";
@@ -12,6 +13,7 @@ export default function Home() {
     <main className="min-h-screen flex flex-col">
       <Header />
       <Hero />
+      <ValuesMarquee />
       <AboutSection />
       <Suspense
         fallback={

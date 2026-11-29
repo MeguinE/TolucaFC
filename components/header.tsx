@@ -67,8 +67,10 @@ export default function Header() {
     <>
       <header
         className={cn(
-          "fixed inset-x-0 top-0 z-50 transition-colors duration-200",
-          scrolled || open ? "bg-ink border-b border-white/10" : "bg-transparent"
+          "fixed inset-x-0 top-0 z-50 transition-[background-color,border-color] duration-300",
+          scrolled || open
+            ? "border-b border-white/10 bg-ink/80 backdrop-blur-md"
+            : "bg-transparent"
         )}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 md:px-10">
@@ -107,7 +109,7 @@ export default function Header() {
             ))}
             <Link
               href="#registro"
-              className="ml-3 inline-flex h-10 items-center rounded-md bg-rojo px-5 text-sm font-semibold text-white transition-colors hover:bg-rojo-hover"
+              className="sweep relative ml-3 inline-flex h-10 items-center overflow-hidden rounded-md bg-rojo px-5 text-sm font-semibold text-white transition-colors hover:bg-rojo-hover"
             >
               Solicitar prueba
             </Link>
