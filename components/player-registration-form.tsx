@@ -4,6 +4,8 @@ import * as React from "react";
 import { Check, ChevronDown, CircleAlert, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import Image from "next/image";
+import Reveal from "@/components/reveal";
 
 type Venue = { id: string; name: string; place: string | null };
 type Category = {
@@ -45,10 +47,10 @@ function todayISO() {
 }
 
 const field =
-  "block h-12 w-full rounded-md border border-border bg-card px-3 text-base text-foreground " +
-  "placeholder:text-muted-foreground/80 transition-colors " +
-  "focus-visible:border-rojo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rojo " +
-  "disabled:opacity-60 aria-[invalid=true]:border-destructive";
+  "block h-12 w-full rounded-lg border border-white/20 bg-ink/70 px-3.5 text-base text-white " +
+  "placeholder:text-white/55 transition-[border-color,box-shadow] duration-200 " +
+  "focus-visible:border-rojo-claro focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rojo-claro " +
+  "disabled:opacity-60 aria-[invalid=true]:border-rojo-claro";
 
 const steps = [
   "Escribes los datos del jugador. Te ubicamos en su categoría con el año de nacimiento.",
@@ -203,15 +205,26 @@ export default function PlayerRegistrationForm({
   return (
     <section
       id="registro"
-      className={cn("w-full bg-paper-2 text-foreground", className)}
+      className={cn("grain relative isolate w-full overflow-hidden text-white", className)}
     >
-      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:px-10 md:py-28">
+      <Image
+        src="/img/toluca-hero.jpg"
+        alt=""
+        fill
+        sizes="100vw"
+        className="-z-30 object-cover"
+      />
+      <div className="absolute inset-0 -z-20 bg-gradient-to-br from-[#5E0016]/95 via-ink/90 to-ink" />
+      <div className="absolute -right-40 bottom-0 -z-10 h-[30rem] w-[30rem] rounded-full bg-rojo/30 blur-[130px]" />
+      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:px-10 md:py-32">
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
-          <div className="lg:col-span-5">
-            <h2 className="font-display text-[clamp(2.5rem,6vw,4.5rem)] font-bold uppercase leading-[0.95] text-balance">
-              Solicita la prueba de tu jugador
+          <Reveal className="lg:col-span-5">
+            <h2 className="font-display text-[clamp(2.75rem,7vw,5.5rem)] font-extrabold uppercase leading-[0.92]">
+              Solicita la prueba
+              <br />
+              <span className="text-outline">de tu jugador</span>
             </h2>
-            <p className="mt-5 max-w-prose text-base text-muted-foreground sm:text-lg">
+            <p className="mt-6 max-w-prose text-base text-white/80 sm:text-lg">
               Con la fecha de nacimiento sabemos en qué
               categoría entrena.
             </p>
@@ -221,21 +234,21 @@ export default function PlayerRegistrationForm({
                 <li key={text} className="flex gap-4">
                   <span
                     aria-hidden
-                    className="w-6 shrink-0 font-display text-4xl font-bold leading-none text-rojo-texto"
+                    className="w-9 shrink-0 font-display text-6xl font-extrabold leading-[0.8] text-rojo-claro"
                   >
                     {i + 1}
                   </span>
-                  <p className="max-w-sm pt-1 leading-relaxed">{text}</p>
+                  <p className="max-w-sm pt-1 leading-relaxed text-white/90">{text}</p>
                 </li>
               ))}
             </ol>
-          </div>
+          </Reveal>
 
-          <div className="lg:col-span-7">
-            <div className="rounded-[10px] border border-border bg-card p-5 sm:p-8">
+          <Reveal delay={120} className="lg:col-span-7">
+            <div className="rounded-2xl border border-white/15 bg-white/[0.07] p-5 shadow-[0_30px_80px_rgba(0,0,0,0.45)] backdrop-blur-md sm:p-8">
               {loading ? (
                 <div
-                  className="flex items-center gap-3 py-10 text-muted-foreground"
+                  className="flex items-center gap-3 py-10 text-white/75"
                   role="status"
                 >
                   <Loader2 className="animate-spin" size={18} aria-hidden />
@@ -244,13 +257,13 @@ export default function PlayerRegistrationForm({
               ) : loadError ? (
                 <div role="alert" className="py-6">
                   <p className="font-semibold">No pudimos cargar el formulario.</p>
-                  <p className="mt-1 text-muted-foreground">
+                  <p className="mt-1 text-white/75">
                     Revisa tu conexión e intenta de nuevo.
                   </p>
                   <button
                     type="button"
                     onClick={load}
-                    className="mt-4 inline-flex h-11 items-center rounded-md border border-foreground/30 px-5 text-sm font-semibold transition-colors hover:bg-muted"
+                    className="mt-4 inline-flex h-11 items-center rounded-md border border-white/30 px-5 text-sm font-semibold transition-colors hover:bg-white/10"
                   >
                     Reintentar
                   </button>
@@ -258,14 +271,16 @@ export default function PlayerRegistrationForm({
               ) : venues.length === 0 || cats.length === 0 ? (
                 <div className="py-6" role="status">
                   <p className="font-semibold">El registro no está disponible por ahora.</p>
-                  <p className="mt-1 text-muted-foreground">
+                  <p className="mt-1 text-white/75">
                     Escríbenos por WhatsApp y te ayudamos a registrar al jugador.
                   </p>
                 </div>
               ) : done ? (
                 <div className="py-4">
-                  <div className="grid h-12 w-12 place-items-center rounded-full bg-[#1E7A46] text-white">
-                    <Check size={24} strokeWidth={2} aria-hidden />
+                  <div className="grid h-12 w-12 place-items-center rounded-full bg-[#1E7A46] text-white pop-in">
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path className="draw-check" d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
                   </div>
                   <h3
                     ref={doneRef}
@@ -292,7 +307,7 @@ export default function PlayerRegistrationForm({
                   <button
                     type="button"
                     onClick={() => setDone(null)}
-                    className="mt-6 inline-flex h-12 items-center rounded-md border border-foreground/30 px-5 text-sm font-semibold transition-colors hover:bg-muted"
+                    className="mt-6 inline-flex h-12 items-center rounded-md border border-white/30 px-5 text-sm font-semibold transition-colors hover:bg-white/10"
                   >
                     Registrar a otro jugador
                   </button>
@@ -345,20 +360,21 @@ export default function PlayerRegistrationForm({
                         className={field}
                       />
                       <FieldError id="err-birthDate" msg={errors.birthDate} />
-                      <p
+                      <div
                         id="hint-category"
                         aria-live="polite"
-                        className="mt-2 min-h-[1.25rem] text-sm text-muted-foreground"
+                        className="mt-2 min-h-[1.75rem]"
                       >
                         {birthYear && category ? (
-                          <>
-                            Categoría:{" "}
-                            <strong className="font-semibold text-foreground">
-                              {category.name}
-                            </strong>
-                          </>
+                          <span
+                            key={category.id}
+                            className="pop-in inline-flex items-center gap-2 rounded-full bg-rojo px-3 py-1 text-sm font-semibold text-white"
+                          >
+                            <Check size={14} strokeWidth={2.5} aria-hidden />
+                            Categoría {category.name}
+                          </span>
                         ) : null}
-                      </p>
+                      </div>
                     </div>
 
                     <div>
@@ -385,7 +401,7 @@ export default function PlayerRegistrationForm({
                       />
                       <FieldError id="err-phone" msg={errors.phone} />
                       {!errors.phone && (
-                        <p id="hint-phone" className="mt-2 text-sm text-muted-foreground tabular-nums">
+                        <p id="hint-phone" className="mt-2 text-sm text-white/75 tabular-nums">
                           {phoneDigits} de 10 dígitos
                         </p>
                       )}
@@ -420,7 +436,7 @@ export default function PlayerRegistrationForm({
                       <ChevronDown
                         aria-hidden
                         size={18}
-                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-white/75"
                       />
                     </div>
                     <FieldError id="err-venueId" msg={errors.venueId} />
@@ -429,7 +445,7 @@ export default function PlayerRegistrationForm({
                   {errors.form ? (
                     <div
                       role="alert"
-                      className="flex gap-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+                      className="flex gap-3 rounded-md border border-rojo-claro/50 bg-rojo/15 p-3 text-sm text-rojo-claro"
                     >
                       <CircleAlert size={18} className="mt-0.5 shrink-0" aria-hidden />
                       <p>{errors.form}</p>
@@ -439,7 +455,7 @@ export default function PlayerRegistrationForm({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-rojo px-6 text-base font-semibold text-white transition-colors hover:bg-rojo-hover disabled:cursor-not-allowed disabled:opacity-70"
+                    className="sweep relative inline-flex h-14 w-full items-center justify-center gap-2 overflow-hidden rounded-lg bg-rojo px-6 text-base font-semibold text-white shadow-[0_10px_30px_rgba(213,0,50,0.35)] transition-colors hover:bg-rojo-hover disabled:cursor-not-allowed disabled:opacity-70"
                   >
                     {submitting ? (
                       <>
@@ -453,7 +469,7 @@ export default function PlayerRegistrationForm({
                 </form>
               )}
             </div>
-          </div>
+          </Reveal>
         </div>
       </div>
     </section>
@@ -463,7 +479,7 @@ export default function PlayerRegistrationForm({
 function FieldError({ id, msg }: { id: string; msg?: string }) {
   if (!msg) return null;
   return (
-    <p id={id} role="alert" className="mt-2 flex gap-2 text-sm text-destructive">
+    <p id={id} role="alert" className="mt-2 flex gap-2 text-sm text-rojo-claro">
       <CircleAlert size={16} className="mt-0.5 shrink-0" aria-hidden />
       <span>{msg}</span>
     </p>
