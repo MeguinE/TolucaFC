@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Toluca Altas Montañas — Academia de Fútbol",
     description:
-      "Niños y jóvenes de 4 a 17 años en Río Blanco y Jalapilla. Solicita tu prueba.",
+      "Niños y jóvenes de 4 a 17 años en Río Blanco y Jalapilla. Registra a tu jugador.",
     locale: "es_MX",
     type: "website",
   },

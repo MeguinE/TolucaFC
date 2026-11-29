@@ -20,7 +20,7 @@ Textos de misión, visión, valores e historia. Sedes Río Blanco y Jalapilla. R
 Que es una academia seria y cercana, y que registrarse es fácil.
 
 ## Idioma y tono
-Español de México. Directo, cálido, sin tecnicismos. Los botones nombran la acción ("Solicitar prueba", "Registrar jugador").
+Español de México. Directo, cálido, sin tecnicismos. Los botones nombran la acción ("Registrar jugador", "Copiar teléfono").
 
 ## Restricciones
 Next.js 15 (App Router), Tailwind 3, Supabase. Las imágenes viven en `public/img`. La identidad de Club Toluca (escudo, rojo) se respeta.

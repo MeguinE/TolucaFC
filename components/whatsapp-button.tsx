@@ -2,7 +2,7 @@
 
 const PHONE = "522721434901"; // +52 272 143 4901 sin espacios ni +
 const MESSAGE = encodeURIComponent(
-  "Hola, me interesa inscribir a un jugador en Toluca Altas Montañas. ¿Me pueden dar más información?"
+  "Hola, me interesa registrar a un jugador en Toluca Altas Montañas. ¿Me pueden dar más información?"
 );
 
 export default function WhatsAppButton() {

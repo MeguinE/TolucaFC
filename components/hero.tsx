@@ -67,7 +67,7 @@ export default function Hero() {
               href="#registro"
               className="sweep relative inline-flex h-14 items-center justify-center gap-2 overflow-hidden rounded-md bg-rojo px-8 text-base font-semibold text-white shadow-[0_10px_30px_rgba(213,0,50,0.35)] transition-colors hover:bg-rojo-hover"
             >
-              Solicitar prueba
+              Registrar jugador
               <ArrowRight size={18} strokeWidth={2} aria-hidden />
             </Link>
             <Link
