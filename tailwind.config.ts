@@ -41,6 +41,14 @@ export default {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
         },
+        ink: { DEFAULT: "#15100F", 2: "#201917" },
+        paper: { DEFAULT: "#F5EFE6", 2: "#EBE3D6" },
+        rojo: {
+          DEFAULT: "#D50032",
+          hover: "#B30029",
+          texto: "#B0002A",
+          claro: "#FF5A74",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -51,6 +59,9 @@ export default {
           "4": "hsl(var(--chart-4))",
           "5": "hsl(var(--chart-5))",
         },
+      },
+      fontFamily: {
+        display: ["var(--font-display)", "Impact", "sans-serif"],
       },
       borderRadius: {
         lg: "var(--radius)",
