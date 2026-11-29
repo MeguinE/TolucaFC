@@ -481,8 +481,8 @@ export default function Dashboard() {
                   { icon: <MapPin size={18} strokeWidth={1.75} aria-hidden />, n: data.sedesCount, one: "sede", many: "sedes" },
                   { icon: <Tags size={18} strokeWidth={1.75} aria-hidden />, n: data.catsCount, one: "categoría", many: "categorías" },
                 ].map((t) => (
-                  <div key={t.many} className={cn(panel, "flex items-center gap-3 p-4")}>
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-rojo/20 text-rojo-claro">
+                  <div key={t.many} className={cn(panel, "flex items-center gap-3 p-3 sm:p-4")}>
+                    <span className="hidden h-10 w-10 shrink-0 place-items-center rounded-lg bg-rojo/20 text-rojo-claro min-[400px]:grid">
                       {t.icon}
                     </span>
                     <div className="min-w-0">
