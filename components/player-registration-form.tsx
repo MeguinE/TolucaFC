@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 import Reveal from "@/components/reveal";
+import { niceVenueName } from "@/lib/venues";
 
 type Venue = { id: string; name: string; place: string | null };
 type Category = {
@@ -184,7 +185,7 @@ export default function PlayerRegistrationForm({
       setDone({
         name: fullName.trim(),
         category: category!.name,
-        venue: venues.find((v) => v.id === venueId)?.name ?? "",
+        venue: niceVenueName(venues.find((v) => v.id === venueId)?.name ?? ""),
       });
       setFullName("");
       setBirthDate("");
@@ -428,7 +429,7 @@ export default function PlayerRegistrationForm({
                         <option value="">Elige una sede</option>
                         {venues.map((v) => (
                           <option key={v.id} value={v.id}>
-                            {v.name}
+                            {niceVenueName(v.name)}
                             {v.place ? `, ${v.place}` : ""}
                           </option>
                         ))}
