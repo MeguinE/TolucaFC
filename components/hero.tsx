@@ -1,12 +1,32 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowRight } from "lucide-react";
+import { getVenueNames, listEs } from "@/lib/venues";
 
-const facts = [
-  { label: "Edades", value: "4 a 17 años" },
-  { label: "Sedes", value: "Río Blanco y Jalapilla" },
-  { label: "Ingreso", value: "Visorías periódicas" },
-];
+function Facts({ sedes }: { sedes: string }) {
+  const facts = [
+    { label: "Edades", value: "4 a 17 años" },
+    { label: "Sedes", value: sedes },
+    { label: "Ingreso", value: "Visorías periódicas" },
+  ];
+  return (
+    <dl className="mx-auto grid max-w-7xl grid-cols-3 gap-4 px-4 py-4 pr-20 sm:px-6 sm:pr-6 md:px-10">
+      {facts.map((f) => (
+        <div key={f.label} className="min-w-0">
+          <dt className="text-xs text-white/70">{f.label}</dt>
+          <dd className="mt-0.5 text-sm font-semibold sm:text-base">{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Las sedes salen de la base de datos, así que al agregar una nueva se actualiza sola. */
+async function VenueFacts() {
+  const names = await getVenueNames();
+  return <Facts sedes={names.length ? listEs(names) : "Región Altas Montañas"} />;
+}
 
 const delay = (ms: number) => ({ ["--delay" as string]: `${ms}ms` });
 
@@ -84,16 +104,9 @@ export default function Hero() {
           className="rise-in border-t border-white/15 bg-ink/55 backdrop-blur-md"
           style={delay(560)}
         >
-          <dl className="mx-auto grid max-w-7xl grid-cols-3 gap-4 px-4 py-4 pr-20 sm:px-6 sm:pr-6 md:px-10">
-            {facts.map((f) => (
-              <div key={f.label} className="min-w-0">
-                <dt className="text-xs text-white/70">{f.label}</dt>
-                <dd className="mt-0.5 text-sm font-semibold sm:text-base">
-                  {f.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <Suspense fallback={<Facts sedes="Región Altas Montañas" />}>
+            <VenueFacts />
+          </Suspense>
         </div>
       </div>
     </section>

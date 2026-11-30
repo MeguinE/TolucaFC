@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import Reveal from "@/components/reveal";
+import { compareVenueNames, listEs, niceVenueName } from "@/lib/venues";
 
 type Venue = { id: string; name: string; place: string | null };
 
@@ -57,9 +58,6 @@ const categoryBg: Record<string, string> = {
 };
 
 
-
-// Orden “bonito” de sedes (opcional)
-const venueOrder = ["Río Blanco", "Jalapilla"];
 
 export default async function TrainingSection({
   className,
@@ -117,15 +115,8 @@ export default async function TrainingSection({
     schedulesByCategory.set(row.category_id, arr);
   }
 
-  const sortVenuesNice = (aId: string, bId: string) => {
-    const a = venueById.get(aId)?.name ?? "";
-    const b = venueById.get(bId)?.name ?? "";
-    const ia = venueOrder.indexOf(a);
-    const ib = venueOrder.indexOf(b);
-    if (ia !== -1 || ib !== -1)
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-    return a.localeCompare(b, "es");
-  };
+  const sortVenuesNice = (aId: string, bId: string) =>
+    compareVenueNames(venueById.get(aId)?.name ?? "", venueById.get(bId)?.name ?? "");
 
   return (
     <section
@@ -143,8 +134,15 @@ export default async function TrainingSection({
             <span className="text-outline">y horarios</span>
           </h2>
           <p className="mt-6 max-w-prose text-base text-white/80 sm:text-lg">
-            Cada jugador entra a la categoría de su año de nacimiento. Entrenamos
-            en Río Blanco y en Jalapilla.
+            Cada jugador entra a la categoría de su año de nacimiento.
+            {v.length > 0
+              ? ` Entrenamos en ${listEs(
+                  v
+                    .map((x) => x.name)
+                    .sort(compareVenueNames)
+                    .map(niceVenueName)
+                )}.`
+              : ""}
           </p>
         </Reveal>
 
@@ -228,7 +226,7 @@ export default async function TrainingSection({
                         return (
                           <div key={vid}>
                             <h4 className="text-base font-semibold">
-                              {venue?.name ?? "Sede"}
+                              {venue ? niceVenueName(venue.name) : "Sede"}
                             </h4>
                             {venue?.place ? (
                               <p className="text-sm text-white/70">{venue.place}</p>

@@ -14,7 +14,7 @@ El padre o tutor escribe la fecha de nacimiento del niño y el sitio lo ubica so
 - **Administrador de la academia**, en laptop o celular, entre entrenamientos. Quiere ver quién se registró, llamarle por WhatsApp y exportar la lista.
 
 ## Contenido que se conserva
-Textos de misión, visión, valores e historia. Sedes Río Blanco y Jalapilla. Rango de 4 a 17 años. Datos de contacto del pie. Datos en Supabase (`venues`, `categories`, `schedules`, `player_registrations`).
+Textos de misión, visión, valores e historia. Sedes: las que estén en la base de datos (hoy Río Blanco, Jalapilla y Acultzingo); ningún texto debe nombrarlas a mano. Rango de 4 a 17 años. Datos de contacto del pie. Datos en Supabase (`venues`, `categories`, `schedules`, `player_registrations`).
 
 ## Qué debe demostrar la landing
 Que es una academia seria y cercana, y que registrarse es fácil.
